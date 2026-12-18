@@ -551,12 +551,14 @@ function answer(q) {
 const aiHist = [];
 const SAFE_HOSTS = new Set([location.host, ...(JSON.stringify(P).match(/https?:\/\/[^\s"'\\)]+/g) || []).map(u => { try { return new URL(u).host; } catch { return ""; } })].filter(Boolean));
 function md(text) {
-  const inline = s => esc(s)
+  const okUrl = u => { try { return SAFE_HOSTS.has(new URL(u.replace(/&amp;/g, "&")).host); } catch { return false; } };
+  const inline = s => esc(s.replace(/<(https?:\/\/[^>\s]+)>/g, "$1"))
     .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+)\)/g, (m, t, u) => {
       const ok = u.startsWith("mailto:") ? u.slice(7).split("?")[0] === P.email : (() => { try { return SAFE_HOSTS.has(new URL(u.replace(/&amp;/g, "&")).host); } catch { return false; } })();
       return ok ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t;
-    });
+    })
+    .replace(/(^|\s)(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, (m, pre, u) => okUrl(u) ? `${pre}<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, "")}</a>` : m);
   const out = []; let ul = [];
   const flush = () => { if (ul.length) { out.push(`<ul>${ul.map(i => `<li>${i}</li>`).join("")}</ul>`); ul = []; } };
   for (const line of String(text).split(/\n+/)) {
