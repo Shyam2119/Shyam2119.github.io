@@ -20,6 +20,17 @@ assets/      photo and project screenshots (WebP)
    - Optional: `live` (demo URL), `images` (put a screenshot in `assets/`), `metrics` (bars, values 0–100; `base` adds a baseline marker), `metricsNote`, `next` (what you'd change next)
 4. Save and push. The page, the filters and the assistant all update.
 
+## The AI assistant (free, no API key)
+Typed questions go to a Cloudflare Worker (`worker/worker.js`, deployed as `portfolio-ask` at
+https://portfolio-ask.shyampattipu.workers.dev). It reads `data.js` from the live site and answers
+with Cloudflare Workers AI using only those facts. Free allowance: 10,000 "neurons" a day
+(roughly 70–140 answers). Limits per visitor: 5 questions a minute, 40 a day.
+If the AI is unavailable or the daily allowance runs out, the built-in assistant in `app.js` answers instead.
+- Update facts: edit `data.js` and push. The AI picks it up within about 10 minutes.
+- Change the code: Cloudflare dashboard → Workers & Pages → portfolio-ask → Edit code → paste `worker/worker.js` → Deploy.
+- Turn the AI off: set `ai: { endpoint: "" }` in `data.js`.
+- Optional Groq backup: add a secret named `GROQ_API_KEY` in the Worker's Settings → Variables and Secrets. Never put a key in this repo.
+
 ## Teach the assistant new answers
 In `data.js`, add to `faq`: `match` is a list of words visitors might type, `answer` is the reply. Example: notice period, salary, a new certification. The assistant only answers from this file, so keep it true.
 

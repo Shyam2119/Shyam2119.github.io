@@ -344,6 +344,10 @@ dialog::backdrop{background:rgba(20,18,12,.55);backdrop-filter:blur(3px)}
 .src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
 .src a{padding:6px 10px;border-radius:8px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:14px}
 .src a:hover{background:var(--lime);color:var(--onlime)}
+.ainote{font-size:13px;color:var(--muted);margin:0}
+.thinking{display:flex;gap:6px;padding:8px 0}.thinking span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+.thinking span:nth-child(2){animation-delay:.15s}.thinking span:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
 .asknote{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding:12px 20px}
 </style>
 <dialog id="proj" aria-labelledby="pTitle">

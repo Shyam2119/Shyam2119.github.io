@@ -17,10 +17,11 @@ window.PORTFOLIO = {
   nameTelugu: "", // optional: your name in Telugu script, shown next to your name
   role: "AI & full-stack developer",
   location: "Vijayawada, Andhra Pradesh, India",
-  availability: "Open to roles anywhere in India",
+  availability: "Open to roles across India and remote",
   workPrefs: {
     cities: ["Hyderabad", "Bengaluru", "Chennai", "Pune", "Mumbai", "Delhi NCR", "Noida", "Visakhapatnam"],
-    modes: "on-site or hybrid"
+    employment: "full-time", noticePeriod: "immediately available", remote: "open to remote roles worldwide",
+    modes: "on-site, hybrid or remote"
   },
   spokenLanguages: ["Telugu (native, including script)", "English (professional)"],
   photo: "assets/shyam.webp",
@@ -28,6 +29,11 @@ window.PORTFOLIO = {
   github: "Shyam2119",
   linkedin: "https://www.linkedin.com/in/shyam-pattipu",
   resume: "assets/Shyam_Pattipu_Resume.pdf", // set to "" to hide the Resume button
+  /* Extra profiles shown in Contact. Add LeetCode, Kaggle, Hugging Face etc. here
+     once they have real activity: { label: "LeetCode", url: "https://leetcode.com/u/you/" } */
+  profiles: [
+    { label: "HackerRank", url: "https://www.hackerrank.com/profile/shyampattipu", note: "Python and SQL badges, verified Python (Basic) and SQL (Basic) certificates" }
+  ],
 
   headline: "I build AI that cites its sources, and the apps around it.",
   intro:
@@ -260,15 +266,21 @@ window.PORTFOLIO = {
     { name: "Python (Basic)", by: "HackerRank", year: "2024" }
   ],
 
+  /* AI answers (optional). The address of your Cloudflare Worker. Leave "" to use only
+     the built-in assistant. The Groq key is NOT here: it lives only in the Worker. */
+  ai: { endpoint: "https://portfolio-ask.shyampattipu.workers.dev/" },
+
   /* Answers for the "Ask about me" assistant. Add your own:
      `match` = words or phrases a visitor might type, `answer` = plain text. */
   faq: [
     { match: ["fresher", "years of experience", "how much experience", "how experienced", "experience level", "entry level", "junior"],
       answer: "He graduated with a B.Tech in 2026. His experience: eight months as a Data Annotation Specialist at Atlas Capture (Jan to Aug 2026), plus three internships in AI and generative AI between 2024 and 2025." },
-    { match: ["notice period", "join", "joining", "start date", "when can he start", "available from", "immediate"],
-      answer: "His joining date and notice period aren't listed here. Email him and he'll confirm." },
+    { match: ["notice period", "join", "joining", "start date", "when can he start", "available from", "immediate", "availability"],
+      answer: "He's immediately available and actively applying, for full-time roles." },
     { match: ["salary", "ctc", "package", "stipend", "compensation", "pay"],
       answer: "Salary expectations aren't listed on the site. Email him to discuss." },
+    { match: ["remote", "work from home", "wfh", "work remotely", "international", "abroad", "outside india", "overseas"],
+      answer: "Yes. He's open to fully remote roles, including with companies outside India, as well as on-site or hybrid roles in any major Indian city." },
     { match: ["phone", "mobile", "call him", "whatsapp", "contact number"],
       answer: "His phone number is on his resume. Email is the quickest way to reach him." },
     { match: ["open source", "contribution", "contributions"],

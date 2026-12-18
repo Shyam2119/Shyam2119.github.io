@@ -30,8 +30,10 @@ function identity() {
   set("footName", "textContent", `© ${new Date().getFullYear()} ${P.name}`);
   set("footLoc", "textContent", P.location);
   if (P.resume) { const cv = $("#cvBtn"); cv.href = P.resume; cv.hidden = false; }
+  const ctGh = $("#ctGh");
+  (P.profiles || []).slice().reverse().forEach(pr => { const l = document.createElement("a"); l.className = "btn"; l.href = pr.url; l.target = "_blank"; l.rel = "noopener"; l.textContent = pr.label; ctGh.after(l); });
   const wp = P.workPrefs;
-  if (wp) $("#where").textContent = `Based in ${P.location}. Open to ${wp.modes} roles in ${wp.cities.slice(0, -1).join(", ")} and ${wp.cities.at(-1)}, or anywhere else in India.`;
+  if (wp) $("#where").textContent = `Based in ${P.location}. Open to remote roles anywhere, and to on-site or hybrid roles in ${wp.cities.slice(0, -1).join(", ")}, ${wp.cities.at(-1)} or elsewhere in India.`;
   // rotating example questions in the hero ask bar
   const ph = $("#askPh"), ex = ["Ask anything about my work", "Does he know LangGraph?", "Which projects are live?", "How accurate is the chatbot?", "Is he open to Bengaluru?"];
   if (ph && !reduced) { let k = 0; setInterval(() => { k = (k + 1) % ex.length; ph.textContent = ex[k]; }, 3200); }
@@ -372,9 +374,9 @@ const A = {
   location: () => {
     const cs = P.workPrefs?.cities || [], asked = cs.find(c => curQ.includes(c.toLowerCase().split(" ")[0])) || (/bangalore|bengaluru/.test(curQ) && "Bengaluru") || (/vizag|visakhapatnam/.test(curQ) && "Visakhapatnam") || (/delhi|gurgaon|gurugram|ncr/.test(curQ) && "Delhi NCR");
     const lead = asked ? `Yes, ${esc(asked)} works for him. ` : /relocat|move/.test(curQ) ? "Yes, he’s willing to relocate. " : "";
-    return { html: `<p>${lead}He’s based in ${esc(P.location)} and open to ${esc(P.workPrefs?.modes || "")} roles anywhere in India, including ${esc(cs.slice(0, -1).join(", "))} and ${esc(cs.at(-1) || "")}.</p>`, src: [S.contact], follow: ["Can he work remotely?", "How do I contact him?"] };
+    return { html: `<p>${lead}He’s based in ${esc(P.location)}. He’s open to remote roles anywhere, and to on-site or hybrid roles across India, including ${esc(cs.slice(0, -1).join(", "))} and ${esc(cs.at(-1) || "")}.</p>`, src: [S.contact], follow: ["Can he work remotely?", "How do I contact him?"] };
   },
-  remote: () => ({ html: `<p>He’s listed as open to ${esc(P.workPrefs?.modes || "on-site or hybrid")} roles anywhere in India. Fully remote isn’t mentioned on the site, so email ${ext("mailto:" + P.email, P.email)} to ask.</p>`, src: [S.contact] }),
+  remote: () => ({ html: `<p>Yes. He’s open to fully remote roles, including with companies outside India, as well as on-site or hybrid roles in any major Indian city.</p>`, src: [S.contact], follow: ["Is he available to join soon?", "How do I contact him?"] }),
   education: () => { const e = P.education; return { html: `<p>${esc(e.degree)} from ${esc(e.school)}, ${esc(e.when)}, with a ${esc(e.grade)}.</p>`, src: [S.exp] }; },
   experience: () => ({ html: `<p>${P.experience.length} roles, most recent first:</p>${list(P.experience.map(x => `<b>${esc(x.role)}</b>, ${esc(x.org.split(" · ")[0])} (${esc(x.when)}): ${esc(x.text)}`))}`, src: [S.exp], follow: ["Is he a fresher?", "What did he do at Atlas Capture?"] }),
   role: x => ({ html: `<p><b>${esc(x.role)}</b> at ${esc(x.org)} (${esc(x.when)}). ${esc(x.text)}</p>`, src: [S.exp] }),
@@ -485,6 +487,8 @@ function route(raw) {
   if (has(t, ["email", "contact", "reach", "get in touch", "connect with", "message him"])) return A.contact();
   if (hasWord(t, "github") && !ps.length) return A.github();
   if (hasWord(t, "linkedin")) return A.linkedin();
+  { const pr = (P.profiles || []).find(x => t.includes(x.label.toLowerCase())); if (pr) return { html: `<p>His ${esc(pr.label)} profile: ${ext(pr.url, pr.url.replace(/^https?:\/\/(www\.)?/, ""))}${pr.note ? `. ${esc(pr.note)}` : ""}.</p>`, src: [S.contact] }; }
+  if (has(t, ["leetcode", "kaggle", "hugging face", "huggingface", "codechef", "codeforces", "medium", "blog", "twitter"])) return { html: `<p>That profile isn’t linked on this site. His public profiles are ${[ext("https://github.com/" + P.github, "GitHub"), ext(P.linkedin, "LinkedIn"), ...(P.profiles || []).map(x => ext(x.url, x.label))].join(", ")}.</p>`, src: [S.contact] };
   if (has(t, ["remote", "work from home", "wfh"])) return A.remote();
   if (has(t, ["relocat", "where is he", "based", "location", "city", "cities", "from where", "where does he live", "where is shyam", "hometown", "where can he work", "which locations", "open to"])) return A.location();
   if (has(t, ["educat", "degree", "college", "university", "cgpa", "gpa", "graduat", "btech", "b.tech", "study", "studied", "marks", "school"])) return A.education();
@@ -543,15 +547,52 @@ function answer(q) {
     src: [], follow: ["What can I ask?", "Tell me about Shyam", "Which projects have live demos?"] };
   return { html: outs.map(o => o.html).join(""), src: [...new Map(outs.flatMap(o => o.src || []).map(s => [s.href + s.title, s])).values()].slice(0, 5), follow: outs.at(-1).follow };
 }
+/* ---- optional AI answers through the Worker (see /worker) ---- */
+const aiHist = [];
+const SAFE_HOSTS = new Set([location.host, ...(JSON.stringify(P).match(/https?:\/\/[^\s"'\\)]+/g) || []).map(u => { try { return new URL(u).host; } catch { return ""; } })].filter(Boolean));
+function md(text) {
+  const inline = s => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|mailto:[^)\s]+)\)/g, (m, t, u) => {
+      const ok = u.startsWith("mailto:") ? u.slice(7).split("?")[0] === P.email : (() => { try { return SAFE_HOSTS.has(new URL(u.replace(/&amp;/g, "&")).host); } catch { return false; } })();
+      return ok ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t;
+    });
+  const out = []; let ul = [];
+  const flush = () => { if (ul.length) { out.push(`<ul>${ul.map(i => `<li>${i}</li>`).join("")}</ul>`); ul = []; } };
+  for (const line of String(text).split(/\n+/)) {
+    const m = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/);
+    if (m) ul.push(inline(m[1])); else if (line.trim()) { flush(); out.push(`<p>${inline(line.trim())}</p>`); }
+  }
+  flush(); return out.join("");
+}
+async function aiAnswer(q) {
+  const url = P.ai?.endpoint; if (!url) return null;
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, history: aiHist.slice(-4) }), signal: ctl.signal });
+    if (!r.ok) return null;
+    const d = await r.json(); return d.answer || null;
+  } catch { return null; } finally { clearTimeout(tm); }
+}
 function ask() {
   const d = $("#ask"), q = $("#askQ"), body = $("#askBody");
   const sugg = ["Tell me about Shyam", "What is his best project?", "Does he know LangGraph?", "Which projects have live demos?", "Is he a fresher?", "Download his resume"];
   const chips = arr => `<div class="sugg">${arr.map(s => `<button class="chip" type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>`;
   const idle = () => (body.innerHTML = chips(sugg));
-  const run = text => {
+  const render = (html, a, note) => {
+    body.innerHTML = `<div class="ans">${html}</div>${a.src?.length ? `<div class="src">Sources ${a.src.map(s => `<a href="${esc(s.href)}">${esc(s.title)}</a>`).join("")}</div>` : ""}${note ? `<p class="ainote">${note}</p>` : ""}${a.follow?.length ? chips(a.follow) : ""}`;
+  };
+  let seq = 0;
+  const run = async (text, useAI) => {
     if (!text.trim()) return idle();
-    const a = answer(text);
-    body.innerHTML = `<div class="ans">${a.html}</div>${a.src?.length ? `<div class="src">Sources ${a.src.map(s => `<a href="${esc(s.href)}">${esc(s.title)}</a>`).join("")}</div>` : ""}${a.follow?.length ? chips(a.follow) : ""}`;
+    const a = answer(text), my = ++seq;
+    if (!useAI || !P.ai?.endpoint) return render(a.html, a);
+    body.innerHTML = `<div class="ans thinking" aria-label="Thinking"><span></span><span></span><span></span></div>`;
+    const ai = await aiAnswer(text);
+    if (my !== seq) return;
+    if (!ai) return render(a.html, a);
+    aiHist.push({ role: "user", content: text }, { role: "assistant", content: ai });
+    render(md(ai), a, "AI answer written from this site’s content. Check the linked sections for details.");
   };
   const open = text => { if (!d.open) { d.showModal(); q.value = text || ""; text ? run(text) : idle(); q.focus(); } };
   $("#askOpen").addEventListener("click", () => open());
@@ -559,7 +600,7 @@ function ask() {
   addEventListener("keydown", e => {
     if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !/input|textarea/i.test(document.activeElement.tagName))) { e.preventDefault(); open(); }
   });
-  $("#askForm").addEventListener("submit", e => { e.preventDefault(); run(q.value); });
+  $("#askForm").addEventListener("submit", e => { e.preventDefault(); run(q.value, true); });
   body.addEventListener("click", e => {
     const s = e.target.closest("[data-q]"); if (s) { q.value = s.dataset.q; run(s.dataset.q); q.focus(); return; }
     const a = e.target.closest("a[href^='#']"); if (!a) return;
