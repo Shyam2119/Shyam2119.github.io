@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shyam Pattipu, AI and full-stack developer</title>
+<meta name="claude:search" content="A personal portfolio website for an AI and full-stack developer. Visitors browse featured projects with measured results, a live list of GitHub repositories, experience, skills and certifications, and can ask a built-in assistant questions about the work. Clean white editorial layout with large light type, coloured project panels and metric bars, similar to a modern startup landing page.">
+<meta name="description" content="Shyam Pattipu builds retrieval systems, AI agents and full-stack web apps with Python, LangChain and React. Projects, results, experience and contact.">
+<meta property="og:title" content="Shyam Pattipu, AI and full-stack developer">
+<meta property="og:description" content="RAG systems, AI agents and full-stack apps, with measured results.">
+<meta property="og:image" content="assets/shyam.webp">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23d9f24a'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='700' text-anchor='middle' fill='%2317160f'%3ESP%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Noto+Sans+Telugu:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* Plan: white page, one earth-brown band, lime as the single sharp accent.
+   Big light Geist statements, mono only for measured numbers. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141412);--ink:light-dark(#17160f,#f1f0e8);--muted:light-dark(#66655d,#a5a399);
+--line:light-dark(#e6e5de,#2c2b27);--soft:light-dark(#f4f3ee,#1c1c19);
+--lime:#d9f24a;--earth:#3b3429;--sky:#c9dcff;--onlime:#17160f;
+--r:14px;--wrap:1240px;--gut:clamp(16px,4vw,48px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:300;line-height:1.06;letter-spacing:-.02em;margin:0}
+a{color:inherit}p{margin:0}img{display:block;max-width:100%}
+.wrap{max-width:var(--wrap);margin:0 auto;padding-inline:var(--gut)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Geist,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--ink)}.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.solid:hover{opacity:.88}
+:focus-visible{outline:3px solid #7a9b00;outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:-999px;top:8px;z-index:99;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px}.skip:focus{left:8px}
+.sec{padding-block:clamp(64px,9vw,120px)}.sec h2{font-size:clamp(32px,4.4vw,52px);max-width:16ch}
+.lede{color:var(--muted);font-size:17px;max-width:62ch;margin-top:14px}
+[hidden]{display:none!important}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<style>
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+.nav.scrolled{border-color:var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:16px;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;margin-right:auto}
+.logo b{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--lime);color:var(--onlime);font-size:14px}
+.nav nav{display:flex;gap:4px}
+.nav nav a{padding:10px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:15px}
+.nav nav a:hover,.nav nav a[aria-current]{color:var(--ink)}
+.kbd{font:500 12px "Geist Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--muted)}
+@media(max-width:860px){.nav nav{display:none}.nav .hide-s{display:none}}
+</style>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Shyam Pattipu, back to top"><b>SP</b><span id="navName">Shyam Pattipu</span></a>
+    <nav aria-label="Sections">
+      <a href="#work">Work</a><a href="#github">GitHub</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#contact">Contact</a>
+    </nav>
+    <button class="btn" id="askOpen" aria-haspopup="dialog">Ask about me <span class="kbd hide-s">Ctrl K</span></button>
+    <a class="btn solid hide-s" id="navMail" href="#contact">Email me</a>
+  </div>
+</header>
+
+<main id="main">
+<style>
+.hero{padding-block:clamp(48px,8vw,104px) clamp(40px,6vw,72px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:center}
+.who{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:17px;margin-bottom:22px}
+.who .te{font-family:"Noto Sans Telugu",sans-serif;font-weight:300}
+.hero h1{font-size:clamp(40px,6.2vw,78px);max-width:15ch}
+.hero .lede{margin-top:26px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.open{display:inline-flex;align-items:center;gap:10px;margin-top:22px;font-size:15px;color:var(--muted)}
+.open i{width:9px;height:9px;border-radius:50%;background:#3fb950;box-shadow:0 0 0 4px color-mix(in srgb,#3fb950 25%,transparent)}
+.focus{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.focus button{all:unset;box-sizing:border-box;display:block;width:100%;padding:18px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.focus strong{display:flex;justify-content:space-between;font-weight:400;font-size:22px}
+.focus strong::after{content:"";width:9px;height:9px;border-top:1.5px solid;border-right:1.5px solid;transform:rotate(45deg);align-self:center;opacity:.45;transition:transform .2s,opacity .2s}
+.focus span{color:var(--muted);font-size:14px}
+.focus button:hover strong::after,.focus button:focus-visible strong::after{opacity:1;transform:translateX(4px) rotate(45deg)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}}
+</style>
+<section class="hero" id="top" aria-labelledby="heroTitle">
+  <div class="wrap">
+    <div>
+      <p class="who"><span id="heroName">Shyam Pattipu</span><span class="te" lang="te" id="heroTe">శ్యామ్ పత్తిపు</span></p>
+      <h1 id="heroTitle">I build AI that cites its sources, and the apps around it.</h1>
+      <p class="lede" id="heroIntro"></p>
+      <div class="cta">
+        <a class="btn solid" href="#work">See the work</a>
+        <a class="btn" id="ghBtn" href="https://github.com/Shyam2119" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn" id="liBtn" href="https://www.linkedin.com/in/shyam-pattipu" target="_blank" rel="noopener">LinkedIn</a>
+        <a class="btn" id="cvBtn" hidden target="_blank" rel="noopener">Resume</a>
+      </div>
+      <p class="open"><i aria-hidden="true"></i><span id="heroOpen"></span></p>
+    </div>
+    <nav aria-label="What I work on">
+      <ul class="focus" id="focus"></ul>
+    </nav>
+  </div>
+</section>
+
+<style>
+.band{background:var(--earth);color:#f4f1e8;position:relative;overflow:hidden}
+.band .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1fr);gap:32px;align-items:end;min-height:500px;padding-top:56px}
+.stats{display:grid;gap:0;padding-bottom:56px}
+.stat{padding:20px 0;border-bottom:1px solid #ffffff22}.stat:last-child{border:0}
+.stat b{display:block;font-weight:300;font-size:clamp(44px,5vw,64px);line-height:1;letter-spacing:-.03em}
+.stat b small{font-size:.45em;letter-spacing:0}
+.stat span{color:#d9d3c4;font-size:15px}
+.portrait{align-self:end;justify-self:center;width:min(100%,380px);position:relative}
+.portrait::before{content:"";position:absolute;inset:auto 6% 0;height:72%;border-radius:50% 50% 0 0;background:var(--lime)}
+.portrait img{position:relative;width:100%;height:auto}
+.latest{padding-bottom:56px}
+.latest h3{font-size:15px;font-weight:500;color:#d9d3c4;margin-bottom:6px;display:flex;justify-content:space-between}
+.latest ol{list-style:none;margin:0 0 18px;padding:0}
+.latest li a{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff22;text-decoration:none}
+.latest li a:hover b{text-decoration:underline}
+.latest b{font-weight:500}.latest small{display:block;color:#cfc8b6;font-size:13px}
+.latest .when{color:#cfc8b6;font-size:13px;white-space:nowrap}
+.band .btn{background:transparent;color:#f4f1e8;border-color:#ffffff40}.band .btn:hover{border-color:#fff}
+@media(max-width:960px){.band .wrap{grid-template-columns:1fr 1fr}.portrait{grid-row:span 2;grid-column:2}.latest{grid-column:1}}
+@media(max-width:600px){.band .wrap{grid-template-columns:1fr;padding-top:32px}.portrait{grid-column:1;grid-row:auto;width:72%}.stats,.latest{padding-bottom:16px}.latest{padding-bottom:40px}}
+</style>
+<section class="band" aria-label="At a glance">
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b id="statRepos">23</b><span>Public repositories</span></div>
+      <div class="stat"><b id="statLive">9</b><span>Projects running live</span></div>
+      <div class="stat"><b id="statCerts">15</b><span>Certifications and courses</span></div>
+    </div>
+    <div class="portrait"><img id="photo" src="assets/shyam.webp" alt="Portrait of Shyam Pattipu" width="720" height="887"></div>
+    <div class="latest">
+      <h3><span>Latest on GitHub</span><span id="latestSrc">snapshot</span></h3>
+      <ol id="latest"></ol>
+      <a class="btn" href="#github">All repositories</a>
+    </div>
+  </div>
+</section>
+
+<style>
+.workhead{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Geist,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.proj{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:18px;background:var(--bg)}
+.proj[hidden]{display:none}
+.panel{padding:30px;display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-height:340px}
+.panel .k{font-size:15px;opacity:.8}
+.panel h3{font-size:clamp(28px,3vw,38px);margin-top:10px}
+.panel .stack{font-size:14px;opacity:.85;line-height:1.7}
+.t-ink{background:var(--ink);color:var(--bg)}.t-lime{background:var(--lime);color:var(--onlime)}
+.t-earth{background:var(--earth);color:#f4f1e8}.t-sky{background:var(--sky);color:#14213d}.t-paper{background:var(--soft);color:var(--ink)}
+.body{padding:30px;display:flex;flex-direction:column;gap:22px;justify-content:space-between}
+.body p{color:var(--muted);max-width:58ch}
+.body ul{margin:14px 0 0;padding-left:18px;color:var(--muted);font-size:15px;display:grid;gap:6px;max-width:58ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts .btn{min-height:40px;font-size:14px;padding:0 14px}
+.side{padding:30px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:14px}
+.bar{display:grid;gap:7px}
+.bar div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.bar .mono{font-size:14px}
+.track{position:relative;height:6px;border-radius:6px;background:var(--soft)}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--ink);width:0;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.base{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--muted);opacity:.6}
+.side small{color:var(--muted);font-size:13px}
+.shot{border-radius:10px;border:1px solid var(--line);aspect-ratio:16/10;object-fit:cover;object-position:top;width:100%;background:var(--soft)}
+.side ul{margin:0;padding-left:18px;color:var(--muted);font-size:15px;display:grid;gap:8px}
+@media(max-width:960px){.proj{grid-template-columns:1fr 1fr}.side{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:600px){.proj{grid-template-columns:1fr}.panel{min-height:0}}
+</style>
+<section class="sec" id="work" aria-labelledby="workTitle">
+  <div class="wrap">
+    <div class="workhead">
+      <div>
+        <h2 id="workTitle">Selected work</h2>
+        <p class="lede">Each project lists what it does, how it is built, what it measured and what I would change next.</p>
+      </div>
+      <div class="chips" role="group" aria-label="Filter projects" id="chips"></div>
+    </div>
+    <div id="projects"></div>
+    <p id="noProj" class="lede" hidden>No projects in this filter yet. Choose All to see everything.</p>
+  </div>
+</section>
+
+<style>
+.gh{background:var(--soft)}
+.ghbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:30px 0 24px}
+.ghbar input{flex:1 1 260px;min-height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Geist,sans-serif}
+.repos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.repo{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.repo h3{font-size:18px;font-weight:500;letter-spacing:-.01em;overflow-wrap:anywhere}
+.repo h3 a{text-decoration:none}.repo h3 a:hover{text-decoration:underline}
+.repo p{color:var(--muted);font-size:15px;flex:1}
+.repo footer{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);align-items:center}
+.repo footer a{color:var(--ink);font-weight:500}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.pin{background:var(--lime);color:var(--onlime);border-radius:6px;padding:1px 7px;font-weight:500}
+.ghnote{margin-top:18px;font-size:14px;color:var(--muted)}
+</style>
+<section class="sec gh" id="github" aria-labelledby="ghTitle">
+  <div class="wrap">
+    <h2 id="ghTitle">More on GitHub</h2>
+    <p class="lede">Pulled from GitHub when the page opens, so new repositories show up here on their own.</p>
+    <div class="ghbar">
+      <label for="ghSearch" style="position:absolute;left:-999px">Search repositories</label>
+      <input id="ghSearch" type="search" placeholder="Search repositories" autocomplete="off">
+      <div class="chips" role="group" aria-label="Filter by language" id="langs"></div>
+    </div>
+    <div class="repos" id="repos"></div>
+    <div style="margin-top:18px"><button class="btn" type="button" id="ghMore" hidden></button></div>
+    <p class="ghnote" id="ghNote"></p>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px)}
+.tl{list-style:none;margin:28px 0 0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 30px 26px}
+.tl li::before{content:"";position:absolute;left:-7px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.tl li:first-child::before{background:var(--lime)}
+.tl h3{font-size:21px;font-weight:400;letter-spacing:-.01em}
+.tl .org{font-size:15px}.tl .when{color:var(--muted);font-size:14px}
+.tl p{color:var(--muted);margin-top:6px;font-size:15px}
+.edu{margin-top:28px;padding:28px;border-radius:var(--r);background:var(--lime);color:var(--onlime)}
+.edu h3{font-size:26px}.edu p{margin-top:8px}
+.certs{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:40px}
+.certs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.certs b{font-weight:400}.certs span{color:var(--muted);font-size:14px}.certs .y{grid-row:span 2;align-self:center}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="experience" aria-labelledby="expTitle">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2 id="expTitle">Experience</h2>
+        <ol class="tl" id="timeline"></ol>
+      </div>
+      <div>
+        <h2>Education</h2>
+        <div class="edu" id="edu"></div>
+      </div>
+    </div>
+    <h2 style="margin-top:clamp(56px,8vw,96px)">Certifications and courses</h2>
+    <ul class="certs" id="certs"></ul>
+  </div>
+</section>
+
+<style>
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:36px}
+.skill{padding:24px;border-radius:var(--r);border:1px solid var(--line)}
+.skill h3{font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0;margin-bottom:12px}
+.skill ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.skill li{padding:6px 12px;border-radius:999px;background:var(--soft);font-size:15px}
+</style>
+<section class="sec" id="skills" aria-labelledby="skTitle" style="padding-top:0">
+  <div class="wrap">
+    <h2 id="skTitle">Tools I reach for</h2>
+    <div class="skills" id="skillGrid"></div>
+  </div>
+</section>
+
+<style>
+.contact{background:var(--ink);color:var(--bg)}
+.contact h2{font-size:clamp(36px,6vw,80px);max-width:14ch}
+.mail{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:36px}
+.mail a.big{font-size:clamp(22px,3.4vw,40px);font-weight:300;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:8px;overflow-wrap:anywhere}
+.contact .btn{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
+.contact .btn:hover{border-color:var(--bg)}
+.contact .btn.lime{background:var(--lime);color:var(--onlime);border-color:var(--lime)}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:80px;padding-top:24px;border-top:1px solid color-mix(in srgb,var(--bg) 18%,transparent);font-size:14px;opacity:.75}
+</style>
+<section class="sec contact" id="contact" aria-labelledby="ctTitle">
+  <div class="wrap">
+    <h2 id="ctTitle">Building something with AI? Let’s talk.</h2>
+    <div class="mail">
+      <a class="big" id="mailLink" href="mailto:shyampattipu@gmail.com">shyampattipu@gmail.com</a>
+      <button class="btn lime" id="copyMail" type="button">Copy email</button>
+      <span id="copyMsg" role="status" aria-live="polite"></span>
+    </div>
+    <div class="links">
+      <a class="btn" id="ctLi" href="https://www.linkedin.com/in/shyam-pattipu" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn" id="ctGh" href="https://github.com/Shyam2119" target="_blank" rel="noopener">GitHub</a>
+      <button class="btn" type="button" data-ask>Ask the assistant</button>
+    </div>
+    <footer class="foot"><span id="footName">© Shyam Pattipu</span><span id="footLoc">Vijayawada, India</span></footer>
+  </div>
+</section>
+</main>
+
+<style>
+dialog{border:0;padding:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(960px,calc(100% - 24px));max-height:calc(100dvh - 32px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,18,12,.55);backdrop-filter:blur(3px)}
+.dhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;background:var(--bg);border-bottom:1px solid var(--line);z-index:1}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;cursor:pointer}
+.dbody{padding:clamp(20px,4vw,40px);display:grid;gap:26px}
+.dbody h2{font-size:clamp(30px,4vw,46px)}
+.gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory}
+.gal img{flex:0 0 100%;scroll-snap-align:start;border-radius:12px;border:1px solid var(--line);max-height:60vh;object-fit:contain;background:var(--soft)}
+.dbody h3{font-size:18px;font-weight:500;letter-spacing:0;margin-bottom:8px}
+.dbody ul{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--muted)}
+.nextbox{padding:20px;border-radius:12px;background:var(--soft)}
+.nextbox p{color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{padding:5px 11px;border-radius:999px;border:1px solid var(--line);font-size:14px}
+/* Ask */
+#ask{width:min(720px,calc(100% - 24px));margin-top:8vh}
+.askin{display:flex;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
+.askin input{flex:1;min-height:48px;border:0;background:transparent;color:var(--ink);font:300 22px Geist,sans-serif;outline:none}
+.askbody{padding:18px 20px 22px;display:grid;gap:18px;max-height:62vh;overflow:auto}
+.sugg{display:flex;flex-wrap:wrap;gap:8px}
+.ans{font-size:17px;line-height:1.6}
+.ans p+p{margin-top:10px}
+.src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.src a{padding:6px 10px;border-radius:8px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:14px}
+.src a:hover{background:var(--lime);color:var(--onlime)}
+.asknote{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding:12px 20px}
+</style>
+<dialog id="proj" aria-labelledby="pTitle">
+  <div class="dhead"><span id="pKick"></span><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="dbody" id="pBody"></div>
+</dialog>
+
+<dialog id="ask" aria-label="Ask about Shyam">
+  <form class="askin" id="askForm" role="search">
+    <label for="askQ" style="position:absolute;left:-999px">Ask a question about Shyam</label>
+    <input id="askQ" placeholder="Ask anything about my work" autocomplete="off" enterkeyhint="search">
+    <button class="x" type="button" data-close aria-label="Close">×</button>
+  </form>
+  <div class="askbody" id="askBody" aria-live="polite"></div>
+  <p class="asknote">Answers are drawn only from this site’s content and link to where they came from.</p>
+</dialog>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
