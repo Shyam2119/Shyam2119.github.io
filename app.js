@@ -18,7 +18,7 @@ function identity() {
   const set = (id, prop, val) => { const el = document.getElementById(id); if (el && val) el[prop] = val; };
   set("navName", "textContent", P.name);
   set("heroName", "textContent", P.name);
-  set("heroTe", "textContent", P.nameTelugu);
+  if (P.nameTelugu) set("heroTe", "textContent", P.nameTelugu); else $("#heroTe").hidden = true;
   set("heroIntro", "textContent", P.intro);
   set("heroOpen", "textContent", P.availability);
   set("photo", "src", P.photo);
@@ -157,15 +157,15 @@ async function github() {
   const snap = () => P.reposSnapshot.map(norm);
   const cached = store.get("gh-cache");
   let source = "snapshot";
-  if (cached && Date.now() - cached.t < 36e5) { repos = cached.repos; source = "live"; }
+  if (cached && cached.v === 2 && Date.now() - cached.t < 36e5) { repos = cached.repos; source = "live"; }
   else {
     try {
       const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
       const res = await fetch(`https://api.github.com/users/${P.github}/repos?per_page=100&sort=pushed`, { signal: ctl.signal, headers: { Accept: "application/vnd.github+json" } });
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
-      repos = data.filter(r => !r.fork && r.name.toLowerCase() !== P.github.toLowerCase()).map(norm);
-      store.set("gh-cache", { t: Date.now(), repos });
+      repos = data.filter(r => !r.fork && ![P.github, P.github + ".github.io"].map(x => x.toLowerCase()).includes(r.name.toLowerCase())).map(norm);
+      store.set("gh-cache", { v: 2, t: Date.now(), repos });
       source = "live";
     } catch { repos = snap(); }
   }
