@@ -47,6 +47,12 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
 .lede{color:var(--muted);font-size:17px;max-width:62ch;margin-top:14px}
 [hidden]{display:none!important}
 .mono{font-family:"Geist Mono",ui-monospace,monospace}
+/* small screens and touch devices */
+h1,h2{text-wrap:balance}
+.nav .btn{white-space:nowrap}
+@media (hover:none){.kbd{display:none}}
+@media(max-width:440px){.logo span{display:none}.nav .wrap{gap:10px}}
+@media(max-width:480px){.askin{padding:12px;gap:8px}.askin input{font-size:18px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -218,10 +224,10 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
 .repos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .repo{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .repo h3{font-size:18px;font-weight:500;letter-spacing:-.01em;overflow-wrap:anywhere}
-.repo h3 a{text-decoration:none}.repo h3 a:hover{text-decoration:underline}
+.repo h3 a{text-decoration:none;display:inline-block;padding-block:4px;margin-block:-4px}.repo h3 a:hover{text-decoration:underline}
 .repo p{color:var(--muted);font-size:15px;flex:1}
 .repo footer{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);align-items:center}
-.repo footer a{color:var(--ink);font-weight:500}
+.repo footer a{color:var(--ink);font-weight:500;display:inline-block;padding-block:5px;margin-block:-5px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 .pin{background:var(--lime);color:var(--onlime);border-radius:6px;padding:1px 7px;font-weight:500}
 .ghnote{margin-top:18px;font-size:14px;color:var(--muted)}
@@ -419,7 +425,7 @@ html:has(#cv[open]){overflow:hidden}
   <p class="cvmsg" id="cvMsg" role="status" aria-live="polite"></p>
 </dialog>
 
-<script src="data.js?v=2026-12-18"></script>
-<script src="app.js?v=2026-12-18"></script>
+<script src="data.js?v=2026-12-18b"></script>
+<script src="app.js?v=2026-12-18b"></script>
 </body>
 </html>

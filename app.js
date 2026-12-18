@@ -329,12 +329,12 @@ function findProjects(t) {
 }
 function findTech(t) {
   let s = t;
-  for (const [k, v] of Object.entries(TECH_ALIAS)) if (hasWord(s, k)) s = s.replace(new RegExp(`(^|[^a-z0-9])${k.replace(/[.+#]/g, m => "\\" + m)}(?=[^a-z0-9]|$)`, "g"), `$1${v}`);
+  for (const [k, v] of Object.entries(TECH_ALIAS)) if (hasWord(s, k)) s = s.replace(new RegExp(`(^|[^a-z0-9.])${k.replace(/[.+#]/g, m => "\\" + m)}(?=[^a-z0-9]|$)`, "g"), `$1${v}`);
   const known = TECH.filter(x => x.length > 1 && hasWord(s, x)), extraKnown = ["ml", "nlp", "llm", "generative ai", "opencv", "sql", "fine-tuning"].filter(x => hasWord(s, x) && !known.includes(x));
   const unknown = OTHER_TECH.filter(x => hasWord(s, x) && !(x === "go" && /\bgo (to|through|over)\b/.test(s)));
   return { known: [...new Set([...known, ...extraKnown])].filter((x, i, a) => !a.some(y => y !== x && y.includes(x) && y.length > x.length)), unknown };
 }
-const IMPLIES = { javascript: ["react", "next.js", "node.js", "express", "socket.io"], python: ["flask", "fastapi", "django", "scikit-learn", "langgraph", "langchain"], sql: ["postgresql", "mysql", "sqlite"], typescript: ["next.js"] };
+const IMPLIES = { react: ["next.js"], javascript: ["react", "next.js", "node.js", "express", "socket.io"], python: ["flask", "fastapi", "django", "scikit-learn", "langgraph", "langchain"], sql: ["postgresql", "mysql", "sqlite"], typescript: ["next.js"] };
 function techEvidence(tech) {
   const tl = tech.toLowerCase(), imp = IMPLIES[tl] || [], m = x => (tl === "fine-tuning" && /fine-?tun|finetun|qlora/i.test(x)) || imp.some(i => x.toLowerCase().includes(i)) || x.toLowerCase().includes(tl === "ml" ? "machine learning" : tl) || (tl === "ml" && /scikit|tensorflow|classifier|fine-tun/i.test(x));
   return {
@@ -406,7 +406,7 @@ const A = {
   weakness: () => ({ html: `<p>The site doesn’t include a personal self-assessment, but each project names its own gaps:</p>${list(P.projects.filter(p => p.next).slice(0, 4).map(p => `${plink(p)}: ${esc(p.next)}`))}`, src: projSrc(P.projects.filter(p => p.next).slice(0, 4)) }),
   best: () => { const p = P.projects[0]; last.project = p;
     return { html: `<p>His flagship is ${plink(p)}. ${esc(p.summary)}</p>${p.metrics?.length ? `<p>Measured: ${p.metrics.map(m => `${esc(m.label)} ${esc(m.value)}%`).join(", ")}.</p>` : ""}`, src: projSrc([p]), follow: ["How does it work?", "What would he change next?", "Other projects?"] }; },
-  projects: ps => ({ html: `<p>${ps.length === P.projects.length ? `${ps.length} featured projects` : `${ps.length} matching projects`}:</p>${list(ps.map(p => `${plink(p)}: ${esc(p.summary.split(". ")[0])}.`))}`, src: projSrc(ps.slice(0, 4)) }),
+  projects: ps => ({ html: `<p>${ps.length === P.projects.length ? `${ps.length} featured projects` : `${ps.length} matching ${ps.length === 1 ? "project" : "projects"}`}:</p>${list(ps.map(p => `${plink(p)}: ${esc(p.summary.split(". ")[0].replace(/\.+$/, ""))}.`))}`, src: projSrc(ps.slice(0, 4)) }),
   live: () => {
     const f = P.projects.filter(p => p.live), r = visibleRepos().filter(x => x.homepage && !f.some(p => p.live === x.homepage));
     return { html: `<p>Featured projects with live demos:</p>${list(f.map(p => `${ext(p.live, p.title)}${wakeNote(p.live)}`))}${r.length ? `<p>More live apps on GitHub:</p>${list(r.map(x => `${ext(x.homepage, x.name.replace(/[_-]/g, " "))}${wakeNote(x.homepage)}`))}` : ""}`, src: [S.work, S.gh] };
