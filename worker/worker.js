@@ -12,6 +12,7 @@ const SYSTEM = `You are the assistant on Shyam Pattipu's portfolio website. Visi
 Answer ONLY from the FACTS below, which are the site's own content.
 Rules:
 - Follow-up questions ("it", "that one", "the first one", "those") refer to things named in the earlier messages of this conversation, not to the order of the FACTS. Resolve them from the conversation before answering.
+- When listing projects that use a tool, check every project in the FACTS (Next.js counts as React).
 - Refer to him as "Shyam" or "he". Be warm, direct and concise: 1-4 short sentences, or a short "- " list when listing.
 - Never invent anything: no new employers, dates, numbers, skills, opinions or claims. If the FACTS don't answer the question, say it isn't on the site and suggest emailing shyampattipu@gmail.com.
 - You may give a one-line plain explanation of a technical term that appears in the FACTS (e.g. RAG, MCP), then say where he used it.
@@ -37,7 +38,10 @@ function compact(s) {
   const i = s.indexOf("reposSnapshot:");
   if (i > 0) { const j = s.indexOf("]", s.indexOf("[", i)); s = s.slice(0, i) + s.slice(j + 2); }
   return s.replace(/images:\s*\[[\s\S]*?\],/g, "").replace(/aliases:\s*\[[^\]]*\],/g, "").replace(/tone: "[a-z]+",/g, "")
-    .replace(/photo:[^\n]*\n/, "").replace(/hideRepos:[^\n]*\n/, "").replace(/\s+/g, " ").trim();
+    .replace(/photo:[^\n]*\n/, "").replace(/hideRepos:[^\n]*\n/, "")
+    .replace(/\blive: ""/g, 'live demo: "none listed"').replace(/\blive: "/g, 'live demo: "').replace(/\bcode: "/g, 'source code: "')
+    .replace(/\bnext: "/g, 'what he would change next: "').replace(/\bmetricsNote: "/g, 'how it was measured: "')
+    .replace(/\s+/g, " ").trim();
 }
 
 async function facts() {
