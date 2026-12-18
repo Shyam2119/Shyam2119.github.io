@@ -113,7 +113,7 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
         <a class="btn solid" href="#work">See the work</a>
         <a class="btn" id="ghBtn" href="https://github.com/Shyam2119" target="_blank" rel="noopener">GitHub</a>
         <a class="btn" id="liBtn" href="https://www.linkedin.com/in/shyam-pattipu" target="_blank" rel="noopener">LinkedIn</a>
-        <a class="btn" id="cvBtn" hidden target="_blank" rel="noopener">Resume</a>
+        <span class="cvwrap" id="cvWrap" hidden><a class="btn" id="cvBtn" aria-haspopup="dialog">Resume</a><span class="peek" id="cvPeek" aria-hidden="true"><canvas></canvas></span></span>
       </div>
       <p class="open"><i aria-hidden="true"></i><span id="heroOpen"></span></p>
     </div>
@@ -312,6 +312,7 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
     <div class="links">
       <a class="btn" id="ctLi" href="https://www.linkedin.com/in/shyam-pattipu" target="_blank" rel="noopener">LinkedIn</a>
       <a class="btn" id="ctGh" href="https://github.com/Shyam2119" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn" id="ctCv" data-cv hidden>Resume</a>
       <button class="btn" type="button" data-ask>Ask the assistant</button>
     </div>
     <footer class="foot"><span id="footName">© Shyam Pattipu</span><span id="footLoc">Vijayawada, India</span></footer>
@@ -349,6 +350,46 @@ dialog::backdrop{background:rgba(20,18,12,.55);backdrop-filter:blur(3px)}
 .thinking span:nth-child(2){animation-delay:.15s}.thinking span:nth-child(3){animation-delay:.3s}
 @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
 .asknote{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding:12px 20px}
+/* Resume viewer: the PDF opens in place, on a dark stage, with a floating dock */
+.cvwrap{position:relative;display:inline-flex}
+.peek{position:absolute;left:50%;bottom:calc(100% + 12px);width:132px;aspect-ratio:210/297;translate:-50% 16px;rotate:-6deg;opacity:0;pointer-events:none;border-radius:3px;background:#fff;overflow:hidden;z-index:5;
+  box-shadow:0 0 0 1px rgba(0,0,0,.06),0 22px 44px -14px rgba(40,32,10,.5);transition:opacity .18s,translate .4s cubic-bezier(.2,.8,.2,1),rotate .4s cubic-bezier(.2,.8,.2,1)}
+.peek canvas{display:block;width:100%;height:100%}
+.peek.show{opacity:1;translate:-50% 0;rotate:-2deg}
+@media (hover:none){.peek{display:none}}
+html:has(#cv[open]){overflow:hidden}
+#cv{width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:transparent;box-shadow:none;color:#f1f0e8;overflow:hidden}
+#cv::backdrop{background:rgba(18,16,11,.88);backdrop-filter:blur(8px)}
+#cv[open]::backdrop{animation:cvfade .3s ease both}
+#cv.closing,#cv.closing::backdrop{opacity:0;transition:opacity .16s}
+@keyframes cvfade{from{opacity:0}}
+.cvtop{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;gap:14px;padding:12px clamp(12px,3vw,28px);background:linear-gradient(rgba(18,16,11,.9),rgba(18,16,11,0));animation:cvdrop .45s .1s cubic-bezier(.2,.8,.2,1) both}
+.cvtop h2{font:500 16px Geist,sans-serif;letter-spacing:0;white-space:nowrap}
+.cvmeta{margin-right:auto;font-size:13px;color:#a5a399;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cvtop .x{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#f1f0e8}
+.cvtop .x:hover{background:rgba(255,255,255,.16)}
+.cvstage:focus{outline:0}.cvstage{position:absolute;inset:0;overflow:auto;padding:76px 16px 136px;overscroll-behavior:contain;scrollbar-color:rgba(255,255,255,.25) transparent}
+.paper{position:relative;width:min(820px,100%);aspect-ratio:210/297;margin:0 auto 24px;background:#fff;border-radius:3px;transform-origin:0 0;cursor:zoom-in;box-shadow:0 40px 90px -30px rgba(0,0,0,.8)}
+.zoomed .paper{width:min(1640px,200%);cursor:zoom-out}
+.paper canvas{display:block;width:100%;height:100%;border-radius:inherit}
+.paper:not(.ready){background:linear-gradient(100deg,#fff 40%,#efeee8 50%,#fff 60%) 0 0/250% 100%;animation:shimmer 1.3s linear infinite}
+@keyframes shimmer{to{background-position:-250% 0}}
+.paper .lk{position:absolute;border-radius:3px;transition:background .15s}
+.paper .lk:hover,.paper .lk:focus-visible{background:rgba(217,242,74,.45)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre-wrap}
+.cverr{display:grid;place-items:center;gap:14px;height:100%;color:#17160f;text-align:center;padding:24px}
+.dock{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));translate:-50% 0;z-index:2;display:flex;gap:4px;padding:6px;border-radius:16px;
+  background:rgba(30,29,24,.84);backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 60px -16px rgba(0,0,0,.7);animation:cvrise .5s .14s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cvrise{from{opacity:0;transform:translateY(18px)}}
+@keyframes cvdrop{from{opacity:0;transform:translateY(-8px)}}
+.dk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:11px;background:transparent;color:#f1f0e8;font:500 14px Geist,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .15s}
+.dk:hover{background:rgba(255,255,255,.1)}
+.dk svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dk.go{background:var(--lime);color:var(--onlime)}.dk.go:hover{background:#e7ff6a}
+.dk:focus-visible{outline-color:var(--lime)}
+.cvmsg{position:absolute;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 70px);translate:-50% 0;z-index:3;padding:8px 14px;border-radius:999px;background:#f1f0e8;color:#17160f;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.cvmsg.on{opacity:1}
+@media(max-width:560px){.dk:not(.go) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.dk{padding:0 13px}.cvmeta{display:none}.cvtop h2{margin-right:auto}}
 </style>
 <dialog id="proj" aria-labelledby="pTitle">
   <div class="dhead"><span id="pKick"></span><button class="x" type="button" data-close aria-label="Close">×</button></div>
@@ -364,6 +405,18 @@ dialog::backdrop{background:rgba(20,18,12,.55);backdrop-filter:blur(3px)}
   </form>
   <div class="askbody" id="askBody" aria-live="polite"></div>
   <p class="asknote">Answers come only from this site and link to their source. If something isn’t here, it says so.</p>
+</dialog>
+
+<dialog id="cv" aria-labelledby="cvTitle">
+  <div class="cvtop"><h2 id="cvTitle">Resume</h2><span class="cvmeta" id="cvMeta">PDF</span><button class="x" type="button" data-cvclose aria-label="Close resume">×</button></div>
+  <div class="cvstage" id="cvStage" tabindex="-1" autofocus aria-label="Resume pages"><div id="cvPages"><div class="paper" id="cvP1"></div></div></div>
+  <div class="dock" role="toolbar" aria-label="Resume actions">
+    <a class="dk go" id="cvDl" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span>Download</span></a>
+    <button class="dk" id="cvShare" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 12 4l3 3M12 4v11M7 11H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg><span id="cvShareTx">Copy link</span></button>
+    <a class="dk" id="cvOpen" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Open PDF</span></a>
+    <button class="dk" id="cvZoom" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4M8.5 11h5M11 8.5v5" id="cvZoomIc"/></svg><span id="cvZoomTx">Zoom in</span></button>
+  </div>
+  <p class="cvmsg" id="cvMsg" role="status" aria-live="polite"></p>
 </dialog>
 
 <script src="data.js"></script>

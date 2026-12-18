@@ -29,7 +29,7 @@ function identity() {
   set("mailLink", "textContent", P.email);
   set("footName", "textContent", `© ${new Date().getFullYear()} ${P.name}`);
   set("footLoc", "textContent", P.location);
-  if (P.resume) { const cv = $("#cvBtn"); cv.href = P.resume; cv.hidden = false; }
+  if (P.resume) { for (const id of ["cvBtn", "ctCv"]) $("#" + id).href = P.resume; $("#cvWrap").hidden = $("#ctCv").hidden = false; }
   const ctGh = $("#ctGh");
   (P.profiles || []).slice().reverse().forEach(pr => { const l = document.createElement("a"); l.className = "btn"; l.href = pr.url; l.target = "_blank"; l.rel = "noopener"; l.textContent = pr.label; ctGh.after(l); });
   const wp = P.workPrefs;
@@ -148,7 +148,7 @@ function openProject(id, fromHash) {
   if (!fromHash) try { history.replaceState(null, "", "#" + id); } catch {}
 }
 function closeHash() { if (P.projects.some(p => "#" + p.id === location.hash)) try { history.replaceState(null, "", location.pathname + location.search); } catch {} }
-function routeHash() { const id = location.hash.slice(1); if (P.projects.some(p => p.id === id)) openProject(id, true); }
+function routeHash() { const id = location.hash.slice(1); if (P.projects.some(p => p.id === id)) openProject(id, true); else if (id === "resume") openResume(); }
 
 /* ---------- GitHub: live list with snapshot fallback ---------- */
 let repos = [], lang = "all", showAll = false;
@@ -368,7 +368,7 @@ const A = {
       src: [...projSrc([flag]), S.exp], follow: ["What is he strongest at?", "Which projects have live demos?", "How do I contact him?"] };
   },
   contact: () => ({ html: `<p>Email ${ext("mailto:" + P.email, P.email)}, or message him on ${ext(P.linkedin, "LinkedIn")}. ${P.resume ? `His ${ext(P.resume, "resume")} has his phone number too.` : ""}</p>`, src: [S.contact] }),
-  resume: () => P.resume ? ({ html: `<p>Here’s his ${ext(P.resume, "resume (PDF)")}. It opens in a new tab, where you can download it.</p>`, src: [S.contact] }) : ({ html: `<p>No resume is posted yet. Email ${ext("mailto:" + P.email, P.email)} to ask for one.</p>` }),
+  resume: () => P.resume ? ({ html: `<p>Here’s his <a href="#resume">resume</a>. It opens right on this page, with buttons to download it or share a link.</p>`, src: [S.contact] }) : ({ html: `<p>No resume is posted yet. Email ${ext("mailto:" + P.email, P.email)} to ask for one.</p>` }),
   linkedin: () => ({ html: `<p>His LinkedIn: ${ext(P.linkedin, P.linkedin.replace(/^https?:\/\/(www\.)?/, ""))}</p>`, src: [S.contact] }),
   github: () => ({ html: `<p>His GitHub is ${ext(`https://github.com/${P.github}`, "github.com/" + P.github)}, with ${visibleRepos().length} public repositories listed on this page.</p>`, src: [S.gh] }),
   location: () => {
@@ -609,6 +609,7 @@ function ask() {
     e.preventDefault(); d.close();
     const id = a.getAttribute("href").slice(1);
     if (P.projects.some(p => p.id === id)) openProject(id);
+    else if (id === "resume") openResume();
     else document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   });
   window.__ask = answer; // for testing
@@ -647,5 +648,154 @@ function chrome() {
   addEventListener("claude:export", e => e.detail?.setRows?.("#repos", repos.map(r => ({ Repository: r.name, Description: r.description, Language: r.language, Live: r.homepage, Link: r.url }))));
 }
 
-identity(); projects(); about(); buildKB(); ask(); chrome(); github(); routeHash();
+/* ---------- Resume viewer: the PDF opens on this page (pdf.js loads only when needed) ---------- */
+let openResume = () => {};
+function resume() {
+  if (!P.resume) return;
+  const d = $("#cv"), stage = $("#cvStage"), pages = $("#cvPages"), p1 = $("#cvP1"), peek = $("#cvPeek"), btn = $("#cvBtn"), msg = $("#cvMsg"), zb = $("#cvZoom");
+  const abs = u => new URL(u, location.href).href, VENDOR = "assets/vendor/pdfjs/";
+  const shareUrl = location.origin + location.pathname + "#resume";
+  const fine = matchMedia("(hover: hover) and (pointer: fine)");
+  $("#cvDl").href = $("#cvOpen").href = P.resume;
+  $("#cvDl").download = P.resume.split("/").pop();
+  const canShare = () => !fine.matches && !!navigator.share;
+  $("#cvShareTx").textContent = canShare() ? "Share" : "Copy link";
+  $("#cvTitle").textContent = `${P.name}, resume`;
+
+  let docP = null, bytes = 0, built = false, peekDone = false, peeking = false;
+  const load = () => docP ||= (async () => {
+    const lib = await import(abs(VENDOR + "pdf.min.mjs"));
+    lib.GlobalWorkerOptions.workerSrc = abs(VENDOR + "pdf.worker.min.mjs");
+    const res = await fetch(abs(P.resume)); if (!res.ok) throw new Error(res.status);
+    const data = await res.arrayBuffer(); bytes = data.byteLength;
+    return lib.getDocument({ data, standardFontDataUrl: abs(VENDOR + "fonts/"), isEvalSupported: false }).promise;
+  })().catch(e => { docP = null; throw e; });
+  // draw a page into a canvas that is cssW CSS pixels wide (sharp on high-DPI screens, capped for memory)
+  const paint = async (page, canvas, cssW) => {
+    const v1 = page.getViewport({ scale: 1 });
+    const px = Math.min(cssW * Math.min(devicePixelRatio || 1, 2.5), 3000);
+    const v = page.getViewport({ scale: px / v1.width });
+    canvas.width = Math.round(v.width); canvas.height = Math.round(v.height);
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport: v }).promise;
+    return v1;
+  };
+  const pct = (a, b) => (a / b * 100).toFixed(3) + "%";
+  const when = s => { const m = /D:(\d{4})(\d{2})(\d{2})/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""; };
+
+  const build = async () => {
+    if (built) return; built = true;
+    try {
+      const doc = await load();
+      const info = (await doc.getMetadata().catch(() => null))?.info || {};
+      const kb = Math.max(1, Math.round(bytes / 1024)), up = when(info.ModDate || info.CreationDate);
+      $("#cvMeta").textContent = `${doc.numPages} ${doc.numPages > 1 ? "pages" : "page"}, ${kb} KB PDF${up ? `, updated ${up}` : ""}`;
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        const el = i === 1 ? p1 : pages.appendChild(Object.assign(document.createElement("div"), { className: "paper" }));
+        const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true");
+        const v1 = await paint(page, c, Math.min(1640, Math.max(stage.clientWidth - 32, 320) * 2));
+        el.style.aspectRatio = `${v1.width} / ${v1.height}`;
+        el.replaceChildren(c); el.classList.add("ready");
+        for (const a of await page.getAnnotations()) {          // keep the PDF's own links clickable
+          if (a.subtype !== "Link" || !/^(https?:|mailto:)/i.test(a.url || "")) continue;
+          const [x1, y1, x2, y2] = v1.convertToViewportRectangle(a.rect);
+          const l = Object.assign(document.createElement("a"), { className: "lk", href: a.url });
+          if (!/^mailto:/i.test(a.url)) { l.target = "_blank"; l.rel = "noopener"; }
+          l.setAttribute("aria-label", a.url.replace(/^mailto:/i, "Email ").replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""));
+          Object.assign(l.style, { left: pct(Math.min(x1, x2), v1.width), top: pct(Math.min(y1, y2), v1.height), width: pct(Math.abs(x2 - x1), v1.width), height: pct(Math.abs(y2 - y1), v1.height) });
+          el.append(l);
+        }
+        const t = await page.getTextContent();                 // the text, for screen readers and find-in-page tools
+        el.append(Object.assign(document.createElement("div"), { className: "sr", textContent: t.items.map(x => x.str + (x.hasEOL ? "\n" : "")).join("") }));
+      }
+    } catch {
+      built = false;
+      p1.classList.add("ready");
+      p1.innerHTML = `<div class="cverr"><p>The preview didn’t load. The PDF still works.</p><a class="dk go" href="${esc(P.resume)}" target="_blank" rel="noopener">Open the PDF</a></div>`;
+    }
+  };
+
+  // Hovering the hero button lifts a small copy of the first page
+  const showPeek = async () => {
+    peeking = true;
+    try {
+      if (!peekDone) { const doc = await load(); await paint(await doc.getPage(1), $("canvas", peek), 132); peekDone = true; }
+      if (peeking && !d.open) peek.classList.add("show");
+    } catch {}
+  };
+  const hidePeek = () => { peeking = false; peek.classList.remove("show"); };
+  btn.addEventListener("pointerenter", () => fine.matches && showPeek());
+  btn.addEventListener("pointerleave", hidePeek);
+  btn.addEventListener("focus", () => btn.matches(":focus-visible") && showPeek());
+  btn.addEventListener("blur", hidePeek);
+  btn.addEventListener("pointerdown", () => load().catch(() => {}));
+
+  const setZoom = (on, e) => {
+    const r0 = p1.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    const fx = e ? (e.clientX - r0.left) / r0.width : .5, fy = e ? (e.clientY - r0.top) / r0.height : (sr.top + sr.height / 2 - r0.top) / r0.height;
+    stage.classList.toggle("zoomed", on);
+    zb.setAttribute("aria-pressed", on);
+    $("#cvZoomTx").textContent = on ? "Zoom out" : "Zoom in";
+    $("#cvZoomIc").setAttribute("d", on ? "m16 16 4 4M8.5 11h5" : "m16 16 4 4M8.5 11h5M11 8.5v5");
+    const r1 = p1.getBoundingClientRect();   // keep the point under the cursor (or the centre) where it was
+    stage.scrollLeft += r1.left + fx * r1.width - (e ? e.clientX : sr.left + sr.width / 2);
+    stage.scrollTop += r1.top + fy * r1.height - (e ? e.clientY : sr.top + sr.height / 2);
+  };
+
+  const open = from => {
+    if (d.open) return;
+    const src = peek.classList.contains("show") ? peek : from;
+    const r0 = src?.getBoundingClientRect();
+    hidePeek();
+    $$("dialog[open]").forEach(x => x.close());
+    d.classList.remove("closing");
+    d.showModal();
+    stage.classList.remove("zoomed"); stage.scrollTo(0, 0);
+    try { if (location.hash !== "#resume") history.replaceState(null, "", "#resume"); } catch {}
+    if (r0 && r0.width && !reduced) {   // the page grows out of whatever was clicked
+      const r1 = p1.getBoundingClientRect(), k = r0.width / r1.width;
+      p1.animate([{ transform: `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${k})${src === peek ? " rotate(-2deg)" : ""}`, opacity: src === peek ? 1 : 0 }, { transform: "none", opacity: 1 }],
+        { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+    build();
+  };
+  const close = () => {
+    if (!d.open) return;
+    if (reduced) return d.close();
+    d.classList.add("closing"); setTimeout(() => d.close(), 160);
+  };
+  openResume = open;
+  d.addEventListener("cancel", e => { e.preventDefault(); close(); });
+  d.addEventListener("close", () => {
+    d.classList.remove("closing");
+    if (location.hash === "#resume") try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  });
+  $("[data-cvclose]", d).addEventListener("click", close);
+  stage.addEventListener("click", e => {
+    if (e.target.closest("a")) return;
+    if (e.target.closest(".paper.ready canvas")) setZoom(!stage.classList.contains("zoomed"), e);
+    else if (!e.target.closest(".paper")) close();
+  });
+  zb.addEventListener("click", () => setZoom(!stage.classList.contains("zoomed")));
+
+  let tm;
+  const say = t => { msg.textContent = t; msg.classList.add("on"); clearTimeout(tm); tm = setTimeout(() => msg.classList.remove("on"), 2200); };
+  $("#cvShare").addEventListener("click", async () => {
+    if (canShare()) {
+      try { await navigator.share({ title: `${P.name}, resume`, text: `${P.name}, ${P.role}`, url: shareUrl }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(shareUrl); say("Link copied. It opens this resume."); }
+    catch { say(shareUrl); }
+  });
+  $("#cvDl").addEventListener("click", () => say("Downloading the PDF"));
+
+  btn.addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); open(btn); });
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-cv], a[href='#resume']"); if (!a || a === btn || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); open(a);
+  });
+}
+
+identity(); projects(); about(); buildKB(); ask(); chrome(); resume(); github(); routeHash();
 }

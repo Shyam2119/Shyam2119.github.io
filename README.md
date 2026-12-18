@@ -34,6 +34,10 @@ If the AI is unavailable or the daily allowance runs out, the built-in assistant
 ## Teach the assistant new answers
 In `data.js`, add to `faq`: `match` is a list of words visitors might type, `answer` is the reply. Example: notice period, salary, a new certification. The assistant only answers from this file, so keep it true.
 
+## Update your resume
+Upload the new PDF to `assets/` with the same name, `Shyam_Pattipu_Resume.pdf` (or change `resume` in `data.js`). That's all.
+The Resume button opens it on the page itself: visitors can read it, zoom, download it, copy a link (`/#resume` opens the resume directly) or open the PDF in a new tab. The preview is drawn from the PDF every time, so it never goes out of date. The viewer uses pdf.js from `assets/vendor/pdfjs/`, which only loads when someone opens or hovers over the resume.
+
 ## Hide a repository
 Add its exact name to `hideRepos` in `data.js` (the birthday page is hidden this way).
 
