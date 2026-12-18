@@ -14,10 +14,10 @@
 
 window.PORTFOLIO = {
   name: "Shyam Pattipu",
-  nameTelugu: "శ్యామ్ పత్తిపు",
+  nameTelugu: "శ్యామ్ పట్టిపు",
   role: "AI & full-stack developer",
   location: "Vijayawada, Andhra Pradesh, India",
-  availability: "Open to roles in Hyderabad, on-site or hybrid",
+  availability: "Open to roles anywhere in India: Hyderabad, Bengaluru, Chennai, Pune, Mumbai, Delhi NCR, Noida, Vizag and more",
   photo: "assets/shyam.webp",
   email: "shyampattipu@gmail.com",
   github: "Shyam2119",
