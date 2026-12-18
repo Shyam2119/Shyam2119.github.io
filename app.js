@@ -30,6 +30,11 @@ function identity() {
   set("footName", "textContent", `© ${new Date().getFullYear()} ${P.name}`);
   set("footLoc", "textContent", P.location);
   if (P.resume) { const cv = $("#cvBtn"); cv.href = P.resume; cv.hidden = false; }
+  const wp = P.workPrefs;
+  if (wp) $("#where").textContent = `Based in ${P.location}. Open to ${wp.modes} roles in ${wp.cities.slice(0, -1).join(", ")} and ${wp.cities.at(-1)}, or anywhere else in India.`;
+  // rotating example questions in the hero ask bar
+  const ph = $("#askPh"), ex = ["Ask anything about my work", "Does he know LangGraph?", "Which projects are live?", "How accurate is the chatbot?", "Is he open to Bengaluru?"];
+  if (ph && !reduced) { let k = 0; setInterval(() => { k = (k + 1) % ex.length; ph.textContent = ex[k]; }, 3200); }
   $("#statCerts").textContent = P.certifications.length;
 
   const h1 = $("#heroTitle");
@@ -150,11 +155,11 @@ const ago = iso => {
   if (d < 1) return "today"; if (d < 30) return rtf.format(-Math.round(d), "day");
   if (d < 365) return rtf.format(-Math.round(d / 30), "month"); return rtf.format(-Math.round(d / 365), "year");
 };
-const norm = r => ({ name: r.name, description: r.description || "", language: r.language || "", homepage: r.homepage || "",
+const normRepo = r => ({ name: r.name, description: r.description || "", language: r.language || "", homepage: r.homepage || "",
   pushed: r.pushed_at || r.pushed, url: r.html_url || `${ghUrl}/${r.name}`, pinned: (r.topics || []).includes("portfolio"), stars: r.stargazers_count || 0 });
 
 async function github() {
-  const snap = () => P.reposSnapshot.map(norm);
+  const snap = () => P.reposSnapshot.map(normRepo);
   const cached = store.get("gh-cache");
   let source = "snapshot";
   if (cached && cached.v === 2 && Date.now() - cached.t < 36e5) { repos = cached.repos; source = "live"; }
@@ -164,12 +169,13 @@ async function github() {
       const res = await fetch(`https://api.github.com/users/${P.github}/repos?per_page=100&sort=pushed`, { signal: ctl.signal, headers: { Accept: "application/vnd.github+json" } });
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
-      repos = data.filter(r => !r.fork && ![P.github, P.github + ".github.io"].map(x => x.toLowerCase()).includes(r.name.toLowerCase())).map(norm);
+      repos = data.filter(r => !r.fork && ![P.github, P.github + ".github.io"].map(x => x.toLowerCase()).includes(r.name.toLowerCase())).map(normRepo);
       store.set("gh-cache", { v: 2, t: Date.now(), repos });
       source = "live";
     } catch { repos = snap(); }
   }
   if (!repos.length) repos = snap();
+  repos = repos.filter(r => !(P.hideRepos || []).includes(r.name));
   repos.sort((a, b) => (b.pinned - a.pinned) || (!!b.description - !!a.description) || new Date(b.pushed) - new Date(a.pushed));
 
   $("#statRepos").textContent = repos.length;
@@ -196,7 +202,7 @@ function drawRepos() {
       <h3><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a></h3>
       ${r.description ? `<p>${esc(r.description)}</p>` : `<p></p>`}
       <footer>${r.pinned ? `<span class="pin">Pinned</span>` : ""}${r.language ? `<span><i class="dot" style="background:${LANG[r.language] || "#999"}"></i>${esc(r.language)}</span>` : ""}
-        <span>Updated ${esc(ago(r.pushed))}</span>${r.homepage ? `<a href="${esc(r.homepage)}" target="_blank" rel="noopener">Live site</a>` : ""}</footer>
+        <span>Updated ${esc(ago(r.pushed))}</span>${r.homepage ? `<a href="${esc(r.homepage)}" target="_blank" rel="noopener">Live site</a>${/onrender\.com|streamlit\.app/.test(r.homepage) ? `<span title="Free hosting sleeps when idle">may take a minute to wake</span>` : ""}` : ""}</footer>
     </article>`).join("") : `<p class="lede">No repositories match “${esc(q)}”. Try another word or choose All.</p>`;
 }
 
@@ -209,120 +215,360 @@ function about() {
   $("#skillGrid").innerHTML = P.skills.map(s => `<div class="skill"><h3>${esc(s.group)}</h3><ul>${s.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
 }
 
-/* ---------- Ask: a small retrieval assistant over this page's own content ---------- */
-const STOP = new Set("a an the is are was were be of to in on for and or with what which who whom how does do did has have had he his him shyam s about tell me i you your can could any there this that it its from by at as".split(" "));
-const tok = s => String(s).toLowerCase().replace(/[^a-z0-9+#.\s-]/g, " ").split(/\s+/).map(w => w.replace(/^[.-]+|[.-]+$/g, "")).filter(w => w && !STOP.has(w));
-let KB = [], DF = new Map(), AVG = 1;
+/* ---------- Ask: an assistant that answers only from this site's content ----------
+   Runs fully in the browser. It understands intents (contact, experience, a project's
+   demo or results, a tool, comparisons...), fixes typos, follows up on "it", and
+   says plainly when something isn't on the site. */
+const GLOSSARY = {
+  "rag": ["RAG (retrieval-augmented generation)", "an AI answers from documents it first searches, instead of from memory alone, so answers can cite sources"],
+  "mcp": ["MCP (Model Context Protocol)", "a standard way to expose tools and data to AI agents so any compatible agent can use them"],
+  "langgraph": ["LangGraph", "a framework for building AI agents as step-by-step graphs with explicit state"],
+  "langchain": ["LangChain", "a Python framework for building LLM applications such as retrieval pipelines and agents"],
+  "qlora": ["QLoRA", "a low-memory way to fine-tune a large language model by training small adapter layers on a 4-bit model"],
+  "bm25": ["BM25", "a classic keyword ranking method; strong at exact terms like names and amounts"],
+  "rrf": ["Reciprocal Rank Fusion", "a simple way to merge ranked lists from different search methods"],
+  "ocr": ["OCR", "reading text out of scanned images or PDFs"],
+  "graphrag": ["GraphRAG", "retrieval that combines a knowledge graph of entities and relations with vector search"],
+  "jwt": ["JWT", "signed tokens used to keep users logged in securely"],
+  "websocket": ["WebSockets", "a live two-way connection used for instant messaging"],
+  "f1": ["F1 score", "a single accuracy measure that balances precision and recall"],
+  "fine-tuning": ["Fine-tuning", "further training a pre-trained model on task-specific data"],
+  "faiss": ["FAISS", "a fast library for searching vectors (embeddings)"],
+  "embedding": ["Embeddings", "numbers that represent the meaning of text so similar texts sit close together"],
+  "llm": ["LLM", "a large language model such as Gemini or GPT"],
+  "data annotation": ["Data annotation", "labelling data (text, images, documents) to train and evaluate AI models"]
+};
+const TECH_ALIAS = { js: "javascript", ts: "typescript", py: "python", reactjs: "react", "react.js": "react", nextjs: "next.js", "next js": "next.js",
+  nodejs: "node.js", "node js": "node.js", postgres: "postgresql", sklearn: "scikit-learn", "scikit learn": "scikit-learn", tf: "tensorflow",
+  huggingface: "hugging face", "socket io": "socket.io", socketio: "socket.io", mongo: "mongodb", gemini: "gemini api", "fine tuning": "fine-tuning",
+  finetuning: "fine-tuning", "fine tune": "fine-tuning", finetune: "fine-tuning", "fine tuned": "fine-tuning", llms: "llm", "large language model": "llm",
+  "large language models": "llm", "computer vision": "opencv", cv2: "opencv", "machine learning": "ml", "gen ai": "generative ai", genai: "generative ai",
+  "deep learning": "tensorflow", nlp: "nlp", "natural language processing": "nlp", "github actions": "github actions", ci: "github actions", sql: "sql" };
+/* Popular tools that are NOT on the site, so the assistant can say so honestly. */
+const OTHER_TECH = ["aws", "azure", "gcp", "google cloud", "kubernetes", "k8s", "terraform", "go", "golang", "rust", "c++", "c#", "swift", "kotlin", "flutter",
+  "angular", "vue", "svelte", "spark", "hadoop", "kafka", "tableau", "power bi", "excel", "php", "laravel", "ruby", "rails", "spring", "spring boot",
+  "redis", "graphql", "pytorch", "keras", "jenkins", "snowflake", "airflow", "selenium", "unity", "blockchain", "solidity", "android", "ios"];
+const STOP = new Set("a an the is are was were be been of to in on for and or with what which who whom how does do did has have had he his him shyam shyams s about tell me i you your can could any there this that it its from by at as please pls show give list some much many".split(" "));
+
+const COMMON = new Set("there here they them their this that these those what when where which while who whom why how hello hey thanks thank okay ok sure yes no not also just like good great best better well very really much more most some any every each other another same about above after again against all am an and as at be because been before being below between both but by can could did do does doing down during few for from further had has have having he her his him i if in into is it its itself let me my myself no nor of off on once only or our out over own same she should so than that the then too under until up very was we were what with would you your interesting fun fact something anything someone know knows knew want wants need needs make made build built work works worked working use used using tell give show see look find get got go going come take time year years month months day new old first last next big small long short high low right left open close start end part kind type way thing things people person site page website portfolio".split(" "));
+const norm = s => " " + String(s).toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9+#.\s/-]/g, " ").replace(/\s+/g, " ").trim() + " ";
+const words = s => norm(s).trim().split(" ").filter(Boolean);
+const has = (t, list) => list.some(w => t.includes(w.startsWith(" ") || w.endsWith(" ") ? w : " " + w));
+const hasWord = (t, w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.+#*?()[\]\\/]/g, m => "\\" + m)}([^a-z0-9]|$)`).test(t);
+function dl(a, b) { // Damerau-Levenshtein (optimal string alignment)
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+
+let KB = [], DF = new Map(), AVG = 1, VOCAB = new Set(), TECH = [], ORGS = [], last = { project: null };
+const visibleRepos = () => repos.filter(r => !(P.hideRepos || []).includes(r.name));
 function buildKB() {
   KB = [
-    ...P.projects.map(p => ({ title: p.title, href: "#" + p.id, kind: "project", p,
-      text: [p.title, p.kicker, p.summary, ...p.points, p.stack.join(" "), p.next || "", (p.metrics || []).map(m => m.label).join(" "), p.tags.map(t => TAGS[t]).join(" ")].join(" ") })),
-    ...P.experience.map(x => ({ title: x.role, href: "#experience", kind: "exp", text: `${x.role} ${x.org} ${x.when} ${x.text} internship intern experience work` })),
-    { title: "Education", href: "#experience", kind: "edu", text: `${P.education.degree} ${P.education.school} ${P.education.when} ${P.education.grade} education degree college university btech cgpa graduate study` },
-    { title: "Certifications", href: "#experience", kind: "certs", text: P.certifications.map(c => `${c.name} ${c.by}`).join(" ") + " certification certificate course" },
-    ...P.skills.map(s => ({ title: s.group, href: "#skills", kind: "skills", text: `${s.group} ${s.items.join(" ")} skills stack tools technologies` })),
-    { title: "Contact", href: "#contact", kind: "contact", text: `contact email hire reach message linkedin github ${P.email} ${P.availability} ${P.location}` }
+    ...P.projects.map(p => ({ title: p.title, href: "#" + p.id, p,
+      text: [p.title, p.kicker, p.summary, ...p.points, p.stack.join(" "), p.next || "", (p.metrics || []).map(m => m.label).join(" ")].join(" ") })),
+    ...P.experience.map(x => ({ title: x.role, href: "#experience", x, text: `${x.role} ${x.org} ${x.text}` })),
+    ...P.certifications.map(c => ({ title: c.name, href: "#experience", c, text: `${c.name} ${c.by} certification` })),
+    ...(P.faq || []).map(f => ({ title: "FAQ", href: "#contact", f, text: f.match.join(" ") + " " + f.answer }))
   ];
-  KB.forEach(d => { d.toks = tok(d.text); d.tf = new Map(); d.toks.forEach(t => d.tf.set(t, (d.tf.get(t) || 0) + 1)); new Set(d.toks).forEach(t => DF.set(t, (DF.get(t) || 0) + 1)); });
+  KB.forEach(d => { d.toks = words(d.text).filter(w => !STOP.has(w)); d.tf = new Map(); d.toks.forEach(t => d.tf.set(t, (d.tf.get(t) || 0) + 1)); new Set(d.toks).forEach(t => DF.set(t, (DF.get(t) || 0) + 1)); });
   AVG = KB.reduce((a, d) => a + d.toks.length, 0) / KB.length;
+  TECH = [...new Set([...P.skills.flatMap(s => s.items), ...P.projects.flatMap(p => p.stack)].map(t => t.toLowerCase()))];
+  ORGS = [
+    ...P.experience.map(x => ({ names: x.org.split(" · ").map(o => o.toLowerCase().replace(/ (it )?solutions?| foundation| pvt.*| ltd.*/g, "").trim()), x })),
+    ...P.certifications.map(c => ({ names: c.by.toLowerCase().split(/ · | & | \(|\)/).map(s => s.trim()).filter(s => s.length > 2), c }))
+  ];
+  const GENERIC = new Set(["great", "open", "career", "data", "digital"]);
+  ORGS.forEach(o => o.names = [...new Set(o.names.flatMap(n => { const f = n.split(" ")[0]; return f.length > 3 && f !== n && !GENERIC.has(f) ? [n, f] : [n]; }))]);
+  const extra = "hi hello hey thanks thank bye who are you email contact phone resume cv linkedin github location relocate remote hybrid onsite city cities based college university degree cgpa graduate graduated education experience internship internships intern company companies worked job role certification certificate certifications course skills skill stack languages language speak telugu english hindi salary notice join project projects best strongest flagship live demo deployed link accuracy accurate results metrics measured evaluate evaluation improve weakness weaknesses limitation strengths hire why compare versus difference explain how built tech technologies tools open source repositories repos count number summary introduce yourself profile fresher experienced years".split(" ");
+  [...KB.flatMap(d => d.toks), ...extra, ...COMMON, ...STOP, ...TECH.flatMap(words), ...Object.keys(GLOSSARY).flatMap(words), ...Object.keys(TECH_ALIAS).flatMap(words), ...OTHER_TECH.flatMap(words),
+   ...P.projects.flatMap(p => (p.aliases || []).flatMap(words)), ...ORGS.flatMap(o => o.names.flatMap(words))].forEach(w => w.length > 1 && VOCAB.add(w));
+}
+function aliasPhrases(t) {
+  for (const [k, v] of Object.entries(TECH_ALIAS)) if (k.includes(" ") && t.includes(" " + k + " ")) t = t.split(" " + k + " ").join(" " + v + " ");
+  return t.replace(/ fine ?tun(e|ed|ing)? /g, " fine-tuning ").replace(/ front ?end /g, " frontend ").replace(/ back ?end /g, " backend ").replace(/ full ?stack /g, " full-stack ");
+}
+function spellfix(q) {
+  return words(aliasPhrases(norm(q))).map(w => {
+    if (w.length < 4 || VOCAB.has(w) || COMMON.has(w) || STOP.has(w) || /\d/.test(w)) return w;
+    let best = w, bd = w.length <= 5 ? 1 : 2;
+    for (const v of VOCAB) if (Math.abs(v.length - w.length) <= bd && v[0] === w[0]) { const d = dl(w, v); if (d < bd || (d === bd && best === w)) { bd = d; best = v; } }
+    return best;
+  }).join(" ");
 }
 function bm25(q) {
-  const qs = tok(q), N = KB.length;
+  const qs = words(q).filter(w => !STOP.has(w)), N = KB.length;
   return KB.map(d => {
     let s = 0;
     for (const t of qs) {
       let f = d.tf.get(t) || 0;
-      if (!f) for (const [k, v] of d.tf) if (t.length > 3 && (k.startsWith(t) || t.startsWith(k)) && k.length > 3) f += v * .6;
+      if (!f && t.length > 4) for (const [k, v] of d.tf) if (k.length > 4 && (k.startsWith(t) || t.startsWith(k))) f += v * .6;
       if (!f) continue;
-      const idf = Math.log(1 + (N - (DF.get(t) || 0) + .5) / ((DF.get(t) || 0) + .5));
+      const df = DF.get(t) || 1, idf = Math.log(1 + (N - df + .5) / (df + .5));
       s += idf * (f * 2.2) / (f + 1.2 * (.25 + .75 * d.toks.length / AVG));
     }
     return { d, s };
   }).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
 }
-const allTech = () => [...new Set([...P.skills.flatMap(s => s.items), ...P.projects.flatMap(p => p.stack)])];
-function answer(q) {
-  const ql = q.toLowerCase(), has = (...w) => w.some(x => ql.includes(x));
-  const src = (...l) => l.filter(Boolean).slice(0, 4);
-  const projLinks = ps => ps.map(p => ({ title: p.title, href: "#" + p.id }));
 
-  if (has("email", "contact", "reach", "hire", "hiring", "available", "availability", "open to"))
-    return { html: `<p>Email <a href="mailto:${esc(P.email)}">${esc(P.email)}</a>, or message him on LinkedIn. ${esc(P.availability)}.</p>`, src: src({ title: "Contact", href: "#contact" }) };
-  if (has("where is he", "location", "based", "live in", "lives", "city", "relocat"))
-    return { html: `<p>He is based in ${esc(P.location)}. ${esc(P.availability)}.</p>`, src: src({ title: "Contact", href: "#contact" }) };
-  if (has("educat", "degree", "college", "university", "cgpa", "gpa", "study", "graduat", "b.tech", "btech"))
-    return { html: `<p>${esc(P.education.degree)} at ${esc(P.education.school)}, ${esc(P.education.when)}, with a ${esc(P.education.grade)}.</p>`, src: src({ title: "Education", href: "#experience" }) };
-  const vocab = t => DF.has(t) || [...DF.keys()].some(k => k.length > 3 && t.length > 3 && (k.startsWith(t) || t.startsWith(k)));
-  const INTENT = new Set("strongest best accurate accuracy good well live demo link try change next improve weakness limitation numbers result results measured score".split(" "));
-  const unknown = tok(q).filter(t => t.length > 2 && !vocab(t) && !INTENT.has(t));
-  const projHit = bm25(q).find(h => h.d.kind === "project")?.d.p;
-  const named = projHit && tok(projHit.title + " " + projHit.id.replace(/-/g, " ")).some(t => tok(q).includes(t)) ? projHit : null;
-  if (named && has("accura", "metric", "measur", "score", "f1", "result", "number", "how well", "how good", "evaluat"))
-    return { html: named.metrics?.length
-        ? `<p><a href="#${esc(named.id)}">${esc(named.title)}</a>: ${named.metrics.map(m => `${esc(m.label)} ${esc(m.value)}%${m.base != null ? ` (up from ${esc(m.base)}%)` : ""}`).join("; ")}.</p>${named.metricsNote ? `<p>${esc(named.metricsNote)}.</p>` : ""}`
-        : `<p><a href="#${esc(named.id)}">${esc(named.title)}</a> has no published measurements yet. ${esc(named.next || "")}</p>`, src: src(...projLinks([named])) };
-  if (named && has("live", "demo", "try", "link", "deployed", "url"))
-    return { html: named.live
-        ? `<p>Yes, <a href="${esc(named.live)}" target="_blank" rel="noopener">${esc(named.title)} is live</a>. The source is on <a href="${esc(named.code)}" target="_blank" rel="noopener">GitHub</a>.</p>`
-        : `<p>${esc(named.title)} has no public demo right now; the code and setup steps are on <a href="${esc(named.code)}" target="_blank" rel="noopener">GitHub</a>.</p>`, src: src(...projLinks([named])) };
-  if (named && named.next && has("change", "next", "improve", "weak", "limit", "wrong", "fix"))
-    return { html: `<p>For <a href="#${esc(named.id)}">${esc(named.title)}</a>: ${esc(named.next)}</p>`, src: src(...projLinks([named])) };
-  if (!unknown.length && has("intern", "experience", "worked", "companies", "company"))
-    return { html: `<p>${P.experience.length} roles:</p><p>${P.experience.map(x => `${esc(x.role)} at ${esc(x.org.split(" · ")[0])} (${esc(x.when)})`).join("; ")}.</p>`, src: src({ title: "Experience", href: "#experience" }) };
-  if (has("certif", "course"))
-    return { html: `<p>${P.certifications.length} certifications and courses, including ${P.certifications.slice(0, 5).map(c => esc(c.name) + " from " + esc(c.by)).join(", ")}.</p>`, src: src({ title: "Certifications", href: "#experience" }) };
-
-  const tech = allTech().filter(t => { const tl = t.toLowerCase(); return tl.length > 1 && new RegExp(`(^|[^a-z0-9])${tl.replace(/[.+#]/g, m => "\\" + m)}([^a-z0-9]|$)`).test(ql); });
-  if (tech.length) {
-    const ps = P.projects.filter(p => tech.some(t => (p.stack.join(" ") + " " + p.points.join(" ")).toLowerCase().includes(t.toLowerCase())));
-    return { html: ps.length
-        ? `<p>Yes. ${esc(tech.join(", "))} shows up in ${ps.map(p => `<a href="#${esc(p.id)}">${esc(p.title)}</a>`).join(", ")}.</p><p>${esc(ps[0].summary)}</p>`
-        : `<p>${esc(tech.join(", "))} is in his toolkit, listed under skills, though no featured project here centres on it.</p>`,
-      src: src(...projLinks(ps), { title: "Skills", href: "#skills" }) };
+/* ---- entity finders ---- */
+function findProjects(t) {
+  const hits = [];
+  for (const p of P.projects) {
+    const names = [p.title.toLowerCase(), p.id.replace(/-/g, " "), ...(p.aliases || [])];
+    const at = names.map(n => t.indexOf(norm(n).trim())).filter(i => i >= 0);
+    if (at.length) hits.push({ p, at: Math.min(...at) });
   }
-  if (has("skill", "stack", "tech", "tools", "languages", "know"))
-    return { html: P.skills.map(s => `<p><b>${esc(s.group)}:</b> ${esc(s.items.join(", "))}.</p>`).join(""), src: src({ title: "Skills", href: "#skills" }) };
-  if (has("project", "built", "build", "best", "work", "portfolio", "flagship", "proud"))
-    return { html: `<p>The flagship is <a href="#${esc(P.projects[0].id)}">${esc(P.projects[0].title)}</a>: ${esc(P.projects[0].summary)}</p><p>Other featured work: ${P.projects.slice(1).map(p => `<a href="#${esc(p.id)}">${esc(p.title)}</a>`).join(", ")}.</p>`, src: src(...projLinks(P.projects.slice(0, 3))) };
+  return hits.sort((a, b) => a.at - b.at).map(h => h.p);
+}
+function findTech(t) {
+  let s = t;
+  for (const [k, v] of Object.entries(TECH_ALIAS)) if (hasWord(s, k)) s = s.replace(new RegExp(`(^|[^a-z0-9])${k.replace(/[.+#]/g, m => "\\" + m)}(?=[^a-z0-9]|$)`, "g"), `$1${v}`);
+  const known = TECH.filter(x => x.length > 1 && hasWord(s, x)), extraKnown = ["ml", "nlp", "llm", "generative ai", "opencv", "sql", "fine-tuning"].filter(x => hasWord(s, x) && !known.includes(x));
+  const unknown = OTHER_TECH.filter(x => hasWord(s, x) && !(x === "go" && /\bgo (to|through|over)\b/.test(s)));
+  return { known: [...new Set([...known, ...extraKnown])].filter((x, i, a) => !a.some(y => y !== x && y.includes(x) && y.length > x.length)), unknown };
+}
+const IMPLIES = { javascript: ["react", "next.js", "node.js", "express", "socket.io"], python: ["flask", "fastapi", "django", "scikit-learn", "langgraph", "langchain"], sql: ["postgresql", "mysql", "sqlite"], typescript: ["next.js"] };
+function techEvidence(tech) {
+  const tl = tech.toLowerCase(), imp = IMPLIES[tl] || [], m = x => (tl === "fine-tuning" && /fine-?tun|finetun|qlora/i.test(x)) || imp.some(i => x.toLowerCase().includes(i)) || x.toLowerCase().includes(tl === "ml" ? "machine learning" : tl) || (tl === "ml" && /scikit|tensorflow|classifier|fine-tun/i.test(x));
+  return {
+    projects: P.projects.filter(p => m(p.stack.join(" ") + " " + p.points.join(" ") + " " + p.summary) || p.tags.includes(tl === "rag" ? "rag" : tl === "ml" ? "ml" : "~")),
+    intro: P.intro.toLowerCase().includes(tl),
+    roles: P.experience.filter(x => m(x.role + " " + x.text)),
+    certs: P.certifications.filter(c => m(c.name)),
+    skill: P.skills.some(s => s.items.some(i => i.toLowerCase() === tl))
+  };
+}
+const pretty = t => { for (const s of P.skills) for (const i of s.items) if (i.toLowerCase() === t) return i;
+  for (const p of P.projects) for (const i of p.stack) if (i.toLowerCase() === t) return i;
+  return ({ ml: "machine learning", nlp: "NLP", llm: "LLMs", "generative ai": "generative AI", opencv: "OpenCV", sql: "SQL", "fine-tuning": "Fine-tuning" })[t] || t; };
+const plink = p => `<a href="#${esc(p.id)}">${esc(p.title)}</a>`;
+const ext = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+const list = items => `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+const S = { contact: { title: "Contact", href: "#contact" }, exp: { title: "Experience", href: "#experience" }, skills: { title: "Skills", href: "#skills" }, work: { title: "Selected work", href: "#work" }, gh: { title: "GitHub", href: "#github" } };
+const projSrc = ps => ps.map(p => ({ title: p.title, href: "#" + p.id }));
+const wakeNote = url => /onrender\.com|streamlit\.app/.test(url || "") ? " (free hosting, may take a minute to wake)" : "";
 
-  if (unknown.length) return { html: `<p>Nothing on this site mentions ${unknown.map(u => `“${esc(u)}”`).join(" or ")}. Ask about one of his projects, a tool from the skills list, or how to reach him, and I’ll point you to it.</p>`, src: src({ title: "Skills", href: "#skills" }, { title: "Contact", href: "#contact" }) };
-  const hits = bm25(q);
-  if (!hits.length || hits[0].s < 1.2)
-    return { html: `<p>I couldn’t find that on this site. Try asking about a project, a tool like LangGraph or React, his education, or how to contact him.</p>`, src: [] };
-  const top = hits[0].d, qs = tok(q);
-  let body;
-  if (top.p) {
-    const best = [top.p.summary, ...top.p.points, top.p.next ? "Next step: " + top.p.next : ""].filter(Boolean)
-      .map(s => ({ s, n: tok(s).filter(t => qs.some(q2 => t.startsWith(q2) || q2.startsWith(t))).length })).sort((a, b) => b.n - a.n);
-    body = `<p>From <a href="${esc(top.href)}">${esc(top.title)}</a>: ${esc(best[0].s)}</p>${best[1]?.n ? `<p>${esc(best[1].s)}</p>` : ""}`;
-  } else body = `<p>${esc(top.text.split(" skills stack")[0].split(" internship intern")[0])}</p>`;
-  return { html: body, src: src(...hits.slice(0, 3).map(h => ({ title: h.d.title, href: h.d.href }))) };
+/* ---- answers ---- */
+const A = {
+  greet: () => ({ html: `<p>Hi! I can answer questions about Shyam’s projects, skills, experience and how to reach him. Pick one below or type your own.</p>`, follow: ["Tell me about Shyam", "What is his best project?", "Is he open to relocation?"] }),
+  thanks: () => ({ html: `<p>You’re welcome. If you’d like to talk to Shyam directly, email <a href="mailto:${esc(P.email)}">${esc(P.email)}</a>.</p>`, src: [S.contact] }),
+  self: () => ({ html: `<p>I’m a small assistant built into this site. I answer only from what’s on these pages (projects, experience, skills, certifications) and link to where each answer comes from. I don’t make things up: if it isn’t here, I’ll say so.</p>`, follow: ["Tell me about Shyam", "What can I ask?"] }),
+  help: () => ({ html: `<p>Try questions like these:</p>${list(["Tell me about Shyam", "Does he know React / LangGraph / Docker?", "Which projects have live demos?", "How accurate is the support chatbot?", "Compare the chatbot and the document assistant", "Is he a fresher?", "Where can he work?", "Download his resume"].map(esc))}` }),
+  about: () => {
+    const flag = P.projects[0], exp = P.experience[0];
+    return { html: `<p>${esc(P.name)} is an ${esc(P.role)} from ${esc(P.location.split(",")[0])}. ${esc(P.intro)}</p>
+      <p>His flagship project is ${plink(flag)}: ${esc(flag.summary.split(". ")[0])}. Most recently he worked as ${esc(exp.role)} at ${esc(exp.org.split(" · ")[0])} (${esc(exp.when)}). ${esc(P.availability)}, ${esc(P.workPrefs?.modes || "")}.</p>`,
+      src: [...projSrc([flag]), S.exp], follow: ["What is he strongest at?", "Which projects have live demos?", "How do I contact him?"] };
+  },
+  contact: () => ({ html: `<p>Email ${ext("mailto:" + P.email, P.email)}, or message him on ${ext(P.linkedin, "LinkedIn")}. ${P.resume ? `His ${ext(P.resume, "resume")} has his phone number too.` : ""}</p>`, src: [S.contact] }),
+  resume: () => P.resume ? ({ html: `<p>Here’s his ${ext(P.resume, "resume (PDF)")}. It opens in a new tab, where you can download it.</p>`, src: [S.contact] }) : ({ html: `<p>No resume is posted yet. Email ${ext("mailto:" + P.email, P.email)} to ask for one.</p>` }),
+  linkedin: () => ({ html: `<p>His LinkedIn: ${ext(P.linkedin, P.linkedin.replace(/^https?:\/\/(www\.)?/, ""))}</p>`, src: [S.contact] }),
+  github: () => ({ html: `<p>His GitHub is ${ext(`https://github.com/${P.github}`, "github.com/" + P.github)}, with ${visibleRepos().length} public repositories listed on this page.</p>`, src: [S.gh] }),
+  location: () => {
+    const cs = P.workPrefs?.cities || [], asked = cs.find(c => curQ.includes(c.toLowerCase().split(" ")[0])) || (/bangalore|bengaluru/.test(curQ) && "Bengaluru") || (/vizag|visakhapatnam/.test(curQ) && "Visakhapatnam") || (/delhi|gurgaon|gurugram|ncr/.test(curQ) && "Delhi NCR");
+    const lead = asked ? `Yes, ${esc(asked)} works for him. ` : /relocat|move/.test(curQ) ? "Yes, he’s willing to relocate. " : "";
+    return { html: `<p>${lead}He’s based in ${esc(P.location)} and open to ${esc(P.workPrefs?.modes || "")} roles anywhere in India, including ${esc(cs.slice(0, -1).join(", "))} and ${esc(cs.at(-1) || "")}.</p>`, src: [S.contact], follow: ["Can he work remotely?", "How do I contact him?"] };
+  },
+  remote: () => ({ html: `<p>He’s listed as open to ${esc(P.workPrefs?.modes || "on-site or hybrid")} roles anywhere in India. Fully remote isn’t mentioned on the site, so email ${ext("mailto:" + P.email, P.email)} to ask.</p>`, src: [S.contact] }),
+  education: () => { const e = P.education; return { html: `<p>${esc(e.degree)} from ${esc(e.school)}, ${esc(e.when)}, with a ${esc(e.grade)}.</p>`, src: [S.exp] }; },
+  experience: () => ({ html: `<p>${P.experience.length} roles, most recent first:</p>${list(P.experience.map(x => `<b>${esc(x.role)}</b>, ${esc(x.org.split(" · ")[0])} (${esc(x.when)}): ${esc(x.text)}`))}`, src: [S.exp], follow: ["Is he a fresher?", "What did he do at Atlas Capture?"] }),
+  role: x => ({ html: `<p><b>${esc(x.role)}</b> at ${esc(x.org)} (${esc(x.when)}). ${esc(x.text)}</p>`, src: [S.exp] }),
+  certs: () => ({ html: `<p>${P.certifications.length} certifications and courses. A few of them:</p>${list(P.certifications.slice(0, 6).map(c => `${esc(c.name)}, ${esc(c.by)} (${esc(c.year)})`))}`, src: [S.exp], follow: ["Is he Salesforce certified?", "Any Google certification?"] }),
+  certBy: cs => ({ html: `<p>Yes:</p>${list(cs.map(c => `${esc(c.name)}, ${esc(c.by)} (${esc(c.year)})`))}`, src: [S.exp] }),
+  spoken: () => ({ html: `<p>He speaks ${esc((P.spokenLanguages || []).join(" and "))}.${/hindi|tamil|kannada|malayalam|marathi|bengali|french|german|japanese/.test(curQ) ? " Other languages aren’t listed on the site." : ""}</p>`, src: [S.skills] }),
+  skills: () => ({ html: list(P.skills.map(s => `<b>${esc(s.group)}:</b> ${esc(s.items.join(", "))}`)), src: [S.skills], follow: ["Does he know Docker?", "Machine learning projects"] }),
+  site: () => ({ html: `<p>This is Shyam’s portfolio: a static site (HTML, CSS and JavaScript, no framework) hosted free on GitHub Pages. The source is at ${ext(`https://github.com/${P.github}/${P.github}.github.io`, `github.com/${P.github}/${P.github}.github.io`)}, and its content lives in one file, data.js.</p>` }),
+  fun: () => ({ html: `<p>One thing that stands out: he reads and writes Telugu natively, and his flagship project answers questions about scanned Telugu and English government documents, citing the exact page for every fact. His eligibility agent scored 100% on 100 test cases because its verdicts come from rules in code, not from the model’s guess.</p>`, src: projSrc([P.projects[0]]) }),
+  side: which => {
+    const SETS = { backend: ["flask", "fastapi", "django", "node.js", "express", "postgresql", "mysql", "sqlite", "prisma", "socket.io", "jwt", "flask-socketio", "django rest"], frontend: ["react", "next.js", "typescript", "tailwind", "chart.js", "javascript"] };
+    const set = SETS[which], ps = P.projects.filter(p => p.stack.some(s => set.some(k => s.toLowerCase().includes(k))));
+    const tools = [...new Set(P.projects.flatMap(p => p.stack).concat(P.skills.flatMap(s => s.items)).filter(s => set.some(k => s.toLowerCase().includes(k))))];
+    return { html: `<p>Yes. ${which === "backend" ? "Backend" : "Frontend"} tools on the site: ${esc(tools.join(", "))}. Projects that show it:</p>${list(ps.map(p => `${plink(p)}: ${esc(p.stack.filter(s => set.some(k => s.toLowerCase().includes(k))).join(", "))}`))}`, src: projSrc(ps.slice(0, 3)) };
+  },
+  faq: f => ({ html: `<p>${esc(f.answer)}</p>`, src: [S.contact] }),
+  hire: () => {
+    const measured = P.projects.filter(p => p.metrics?.length), live = P.projects.filter(p => p.live);
+    return { html: `<p>Here’s what the work on this site shows:</p>${list([
+      `He measures his work: ${measured.map(p => `${plink(p)} reports ${esc(p.metrics[0].label.toLowerCase())} of ${esc(p.metrics[0].value)}%`).join("; ")}.`,
+      `He ships: ${live.map(plink).join(", ")} have live demos, and ${visibleRepos().filter(r => r.homepage).length} of his GitHub projects are deployed.`,
+      `He covers the whole stack, from retrieval and agents (LangGraph, MCP) to React and Next.js front ends and Docker/CI.`,
+      `He reads Telugu natively and has annotated AI training data professionally, which suits multilingual and data-quality work.`,
+      `He’s candid about limits: every project lists what he’d change next.`])}<p>The judgement is yours, of course.</p>`,
+      src: [...projSrc(measured), S.exp], follow: ["What would he improve?", "How do I contact him?"] };
+  },
+  weakness: () => ({ html: `<p>The site doesn’t include a personal self-assessment, but each project names its own gaps:</p>${list(P.projects.filter(p => p.next).slice(0, 4).map(p => `${plink(p)}: ${esc(p.next)}`))}`, src: projSrc(P.projects.filter(p => p.next).slice(0, 4)) }),
+  best: () => { const p = P.projects[0]; last.project = p;
+    return { html: `<p>His flagship is ${plink(p)}. ${esc(p.summary)}</p>${p.metrics?.length ? `<p>Measured: ${p.metrics.map(m => `${esc(m.label)} ${esc(m.value)}%`).join(", ")}.</p>` : ""}`, src: projSrc([p]), follow: ["How does it work?", "What would he change next?", "Other projects?"] }; },
+  projects: ps => ({ html: `<p>${ps.length === P.projects.length ? `${ps.length} featured projects` : `${ps.length} matching projects`}:</p>${list(ps.map(p => `${plink(p)}: ${esc(p.summary.split(". ")[0])}.`))}`, src: projSrc(ps.slice(0, 4)) }),
+  live: () => {
+    const f = P.projects.filter(p => p.live), r = visibleRepos().filter(x => x.homepage && !f.some(p => p.live === x.homepage));
+    return { html: `<p>Featured projects with live demos:</p>${list(f.map(p => `${ext(p.live, p.title)}${wakeNote(p.live)}`))}${r.length ? `<p>More live apps on GitHub:</p>${list(r.map(x => `${ext(x.homepage, x.name.replace(/[_-]/g, " "))}${wakeNote(x.homepage)}`))}` : ""}`, src: [S.work, S.gh] };
+  },
+  counts: t => {
+    const rows = [];
+    if (/project/.test(t)) rows.push(`${P.projects.length} featured projects on this page`);
+    if (/repo|github/.test(t) || /project/.test(t)) rows.push(`${visibleRepos().length} public repositories on GitHub`);
+    if (/certif|course/.test(t)) rows.push(`${P.certifications.length} certifications and courses`);
+    if (/intern|role|job|compan/.test(t)) rows.push(`${P.experience.length} roles (${P.experience.filter(x => /intern/i.test(x.role)).length} of them internships)`);
+    if (/live|deploy/.test(t)) rows.push(`${visibleRepos().filter(r => r.homepage).length} deployed apps`);
+    return rows.length ? { html: list(rows.map(esc)), src: [S.work, S.gh] } : null;
+  },
+  glossary: (key, t) => {
+    const [name, def] = GLOSSARY[key], ev = techEvidence(key === "fine-tuning" ? "fine-tun" : key === "websocket" ? "websocket" : key);
+    const where = ev.projects.length ? ` He used it in ${ev.projects.map(plink).join(", ")}.` : ev.roles.length ? ` He worked with it as ${esc(ev.roles[0].role)} at ${esc(ev.roles[0].org.split(" · ")[0])}.` : "";
+    return { html: `<p><b>${esc(name)}</b>: ${esc(def)}.${where}</p>`, src: ev.projects.length ? projSrc(ev.projects) : [S.skills] };
+  },
+  tech: (known, unknown) => {
+    const parts = [], src = [];
+    for (const t of known) {
+      const ev = techEvidence(t), name = esc(pretty(t));
+      const bits = [];
+      if (ev.projects.length) bits.push(`used in ${ev.projects.map(plink).join(", ")}`);
+      if (ev.roles.length) bits.push(`during his role${ev.roles.length > 1 ? "s" : ""} at ${ev.roles.map(r => esc(r.org.split(" · ")[0])).join(" and ")}`);
+      if (ev.certs.length) bits.push(`certified via ${ev.certs.map(c => esc(c.name)).join(", ")}`);
+      parts.push(bits.length ? `<b>${name}</b>: yes, ${bits.join("; ")}.` : ev.intro ? `<b>${name}</b>: yes, it’s one of the core tools he names in his intro and skills.` : ev.skill ? `<b>${name}</b>: it’s in his skills list, though no featured project centres on it.` : `<b>${name}</b>: not mentioned on the site.`);
+      src.push(...projSrc(ev.projects.slice(0, 2)));
+    }
+    for (const u of unknown) parts.push(`<b>${esc(u.toUpperCase().length <= 4 ? u.toUpperCase() : u[0].toUpperCase() + u.slice(1))}</b>: not mentioned on the site. Ask him by email if it matters for the role.`);
+    if (known.length === 1 && !unknown.length) { const ps = techEvidence(known[0]).projects; if (ps.length) last.project = ps[0]; }
+    return { html: parts.length > 1 ? list(parts) : `<p>${parts[0]}</p>`, src: [...src, S.skills].slice(0, 4) };
+  },
+  project: (p, t) => {
+    last.project = p;
+    const intro = has(t, ["tell me about", "what is", "explain", "describe"]) ? `<p>${esc(p.summary)}</p>` : "";
+    if (has(t, ["live", "demo", "deployed", "try it", "link", "url", "hosted", "running"]))
+      return { html: intro + (p.live ? `<p>Yes: ${ext(p.live, `open ${p.title}`)}${wakeNote(p.live)}. Source code: ${ext(p.code, "GitHub")}.</p>` : `<p>${esc(p.title)} has no public demo right now. The code and setup steps are on ${ext(p.code, "GitHub")}.</p>`), src: projSrc([p]), follow: ["How does it work?", "Tech stack?"] };
+    if (has(t, ["accura", "metric", "measur", "score", " f1", "result", "evaluat", "how well", "how good", "performance", "numbers", "tested", "test "]))
+      return { html: p.metrics?.length ? `${list(p.metrics.map(m => `${esc(m.label)}: <b>${esc(m.value)}%</b>${m.base != null ? ` (baseline ${esc(m.base)}%)` : ""}`))}${p.metricsNote ? `<p>${esc(p.metricsNote)}.</p>` : ""}` : `<p>${esc(p.title)} has no published measurements yet. ${esc(p.next || "")}</p>`, src: projSrc([p]), follow: ["What would he change next?", "Is it live?"] };
+    if (has(t, ["change", "next", "improve", "weak", "limit", "wrong", "fix", "missing", "future", "lacks"]))
+      return { html: `<p>${esc(p.next || "No next steps are listed for this project.")}</p>`, src: projSrc([p]) };
+    if (has(t, ["stack", "tech", "built with", "technolog", "tools", "language", "framework", "use "]))
+      return { html: `<p>${esc(p.title)} is built with ${esc(p.stack.join(", "))}.</p>`, src: projSrc([p]), follow: ["How does it work?", "Is it live?"] };
+    if (has(t, ["code", "source", "repo", "github"]))
+      return { html: `<p>Source code: ${ext(p.code, p.code.replace("https://", ""))}.</p>`, src: projSrc([p]) };
+    return { html: `<p>${esc(p.summary)}</p>${list(p.points.map(esc))}`, src: projSrc([p]), follow: ["How was it measured?", "Is it live?", "What would he change next?"] };
+  },
+  compare: (a, b) => {
+    const row = p => `<b>${plink(p)}</b>: ${esc(p.summary.split(". ")[0])}. Built with ${esc(p.stack.slice(0, 5).join(", "))}.${p.metrics?.length ? ` ${esc(p.metrics[0].label)} ${esc(p.metrics[0].value)}%.` : ""}${p.live ? " Live demo available." : ""}`;
+    return { html: list([row(a), row(b)]), src: projSrc([a, b]) };
+  }
+};
+
+let curQ = "";
+function route(raw) {
+  const t = norm(spellfix(raw)); curQ = t;
+  const only = re => re.test(t.trim());
+  if (!t.trim()) return null;
+  if (only(/^(hi+|hello+|hey+|hii+|namaste|namaskaram|yo|good (morning|afternoon|evening)|hola)( there| shyam)?$/)) return A.greet();
+  if (only(/^((thanks?|thank you|thx|ty|ok(ay)?|cool|great|nice|awesome|bye|goodbye|see you|got it|perfect)( so much| a lot)?\s*)+$/)) return A.thanks();
+  if (has(t, ["this site", "this website", "this portfolio", "built this", "made this"])) return A.site();
+  if (has(t, ["interesting", "fun fact", "surprise me", "something cool"])) return A.fun();
+  if (has(t, ["who are you", "are you ai", "are you a bot", "are you chatgpt", "are you real", "how do you work", "what are you"])) return A.self();
+  if (has(t, ["what can i ask", "help", "what can you do", "options"]) && t.length < 30) return A.help();
+
+  const ps = findProjects(t);
+  if (ps.length >= 2 || (ps.length === 1 && has(t, ["compare", "versus", " vs ", "difference", "better"]) && last.project && last.project !== ps[0]))
+    return A.compare(ps[0], ps[1] || last.project);
+
+  for (const f of P.faq || []) if (has(t, f.match.map(m => norm(m).trim()))) {
+    if (/experience/.test(f.match.join()) && ps.length) break;
+    return A.faq(f);
+  }
+  if (has(t, ["resume", "cv", "biodata", "curriculum"]) && !has(t, ["screener"])) return A.resume();
+  if (has(t, ["phone", "mobile number"])) return A.faq(P.faq.find(f => f.match.includes("phone")));
+  if (has(t, ["why should", "why hire", "why would", "strength", "strongest skill", "best skill", "good at", "stand out", "unique", "good fit", "fit for", "what makes him"]) && !/ (backend|frontend|server side|ui) /.test(t)) return A.hire();
+  if (has(t, ["email", "contact", "reach", "get in touch", "connect with", "message him"])) return A.contact();
+  if (hasWord(t, "github") && !ps.length) return A.github();
+  if (hasWord(t, "linkedin")) return A.linkedin();
+  if (has(t, ["remote", "work from home", "wfh"])) return A.remote();
+  if (has(t, ["relocat", "where is he", "based", "location", "city", "cities", "from where", "where does he live", "where is shyam", "hometown", "where can he work", "which locations", "open to"])) return A.location();
+  if (has(t, ["educat", "degree", "college", "university", "cgpa", "gpa", "graduat", "btech", "b.tech", "study", "studied", "marks", "school"])) return A.education();
+  if (has(t, ["speak", "spoken", "mother tongue", "native language"]) || (has(t, ["language"]) && has(t, ["telugu", "hindi", "english", "tamil", "kannada"]))) return A.spoken();
+
+  for (const o of ORGS) if (o.names.some(n => n.length > 2 && t.includes(n))) {
+    if (o.x) return A.role(o.x);
+    if (findTech(t).known.length && !has(t, ["certif", "course"])) break;
+    const cs = P.certifications.filter(c => o.names.some(n => c.by.toLowerCase().includes(n)));
+    if (cs.length) return A.certBy(cs);
+  }
+  if (has(t, ["certif", "certificate", "courses", "credential"])) return A.certs();
+  if (has(t, ["how many", "number of", "count", "total"])) { const c = A.counts(t); if (c) return c; }
+  { const ft = findTech(t); if (has(t, ["experience", "internship", "intern ", "worked", "work history", "companies", "company", "jobs", "employment", "career"]) && !ps.length && !ft.known.length && !ft.unknown.length) return A.experience(); }
+  if (/ (backend|server side|apis?) /.test(t) && !ps.length) return A.side("backend");
+  if (/ (frontend|ui|user interface|react developer) /.test(t) && !ps.length) return A.side("frontend");
+  if (has(t, ["tell me about him", "tell me about shyam", "about shyam", "about him", "who is", "yourself", "introduce", "summary", "profile", "what does he do", "background", "overview", "elevator"]) && !ps.length) return A.about();
+  if (has(t, ["weakness", "weak point", "improve", "limitation", "what would he change"]) && !ps.length) return A.weakness();
+
+  const gk = Object.keys(GLOSSARY).find(k => hasWord(t, k) || (k === "websocket" && /websockets?/.test(t)) || (k === "fine-tuning" && /fine.?tun/.test(t)) || (k === "embedding" && /embeddings?/.test(t)));
+  if (gk && has(t, ["what is", "what are", "whats", "explain", "meaning", "define", "means"]) && !ps.length) return A.glossary(gk, t);
+
+  if (has(t, ["live", "demo", "deployed", "running", "try"]) && !ps.length && !(/ it |this|that/.test(t) && last.project)) return A.live();
+  let p = ps[0] || (/( it | its |this project|that project|this one|that one|^ how does it| the project )/.test(t) && last.project) || null;
+  if (p) return A.project(p, t);
+  if (has(t, ["best", "strongest", "flagship", "favourite", "favorite project", "proud", "top project", "main project"])) return A.best();
+
+  const tech = findTech(t);
+  if (tech.known.length || tech.unknown.length) {
+    if (has(t, ["project"]) && tech.known.length) {
+      const set = P.projects.filter(p => tech.known.some(k => techEvidence(k).projects.includes(p)));
+      if (set.length) return A.projects(set);
+    }
+    return A.tech(tech.known, tech.unknown);
+  }
+  const cat = [["rag", /\brag\b|retrieval/], ["agents", /agent/], ["web", /web|full.?stack|front.?end|back.?end|react|next/], ["ml", /\bml\b|machine learning|\bai\b|nlp|classif/]].find(([, re]) => re.test(t));
+  if (has(t, ["project", "work", "portfolio", "built", "build", "made", "apps"])) return A.projects(cat ? P.projects.filter(p => p.tags.includes(cat[0])) : P.projects);
+  if (has(t, ["skill", "stack", "tech", "tools", "languages", "know", "technologies", "programming", "framework", "librar"])) return A.skills();
+  if (has(t, ["open source", "github", "repo"])) return A.github();
+
+  const hits = bm25(t);
+  if (hits.length && hits[0].s >= 2.2) {
+    const d = hits[0].d;
+    if (d.p) return A.project(d.p, t);
+    if (d.x) return A.role(d.x);
+    if (d.c) return A.certBy([d.c]);
+    if (d.f) return A.faq(d.f);
+  }
+  return null;
+}
+function answer(q) {
+  const parts = q.split(/\?+|\s+(?:and also|also|plus)\s+/i).map(s => s.trim()).filter(s => s.length > 2);
+  const outs = (parts.length > 1 ? parts.slice(0, 3) : [q]).map(route).filter(Boolean);
+  if (!outs.length) return {
+    html: `<p>That isn’t covered on this site, and I don’t want to guess. You can ask Shyam directly: <a href="mailto:${esc(P.email)}?subject=${encodeURIComponent("Question from your portfolio")}&body=${encodeURIComponent(q)}">email this question to him</a>.</p>`,
+    src: [], follow: ["What can I ask?", "Tell me about Shyam", "Which projects have live demos?"] };
+  return { html: outs.map(o => o.html).join(""), src: [...new Map(outs.flatMap(o => o.src || []).map(s => [s.href + s.title, s])).values()].slice(0, 5), follow: outs.at(-1).follow };
 }
 function ask() {
   const d = $("#ask"), q = $("#askQ"), body = $("#askBody");
-  const sugg = ["What is his strongest project?", "Has he used LangGraph?", "How accurate is the support chatbot?", "What did he study?", "How do I contact him?"];
-  const idle = () => (body.innerHTML = `<div class="sugg">${sugg.map(s => `<button class="chip" type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>`);
+  const sugg = ["Tell me about Shyam", "What is his best project?", "Does he know LangGraph?", "Which projects have live demos?", "Is he a fresher?", "Download his resume"];
+  const chips = arr => `<div class="sugg">${arr.map(s => `<button class="chip" type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>`;
+  const idle = () => (body.innerHTML = chips(sugg));
   const run = text => {
     if (!text.trim()) return idle();
     const a = answer(text);
-    body.innerHTML = `<div class="ans">${a.html}</div>${a.src.length ? `<div class="src">Sources ${a.src.map(s => `<a href="${esc(s.href)}">${esc(s.title)}</a>`).join("")}</div>` : ""}`;
+    body.innerHTML = `<div class="ans">${a.html}</div>${a.src?.length ? `<div class="src">Sources ${a.src.map(s => `<a href="${esc(s.href)}">${esc(s.title)}</a>`).join("")}</div>` : ""}${a.follow?.length ? chips(a.follow) : ""}`;
   };
-  const open = () => { if (!d.open) { d.showModal(); q.value = ""; idle(); q.focus(); } };
-  $("#askOpen").addEventListener("click", open);
-  $$("[data-ask]").forEach(b => b.addEventListener("click", open));
+  const open = text => { if (!d.open) { d.showModal(); q.value = text || ""; text ? run(text) : idle(); q.focus(); } };
+  $("#askOpen").addEventListener("click", () => open());
+  $$("[data-ask]").forEach(b => b.addEventListener("click", () => open(b.dataset.ask || "")));
   addEventListener("keydown", e => {
     if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !/input|textarea/i.test(document.activeElement.tagName))) { e.preventDefault(); open(); }
   });
   $("#askForm").addEventListener("submit", e => { e.preventDefault(); run(q.value); });
-  let t; q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => run(q.value), 220); });
   body.addEventListener("click", e => {
-    const s = e.target.closest("[data-q]"); if (s) { q.value = s.dataset.q; run(s.dataset.q); return; }
+    const s = e.target.closest("[data-q]"); if (s) { q.value = s.dataset.q; run(s.dataset.q); q.focus(); return; }
     const a = e.target.closest("a[href^='#']"); if (!a) return;
     e.preventDefault(); d.close();
     const id = a.getAttribute("href").slice(1);
     if (P.projects.some(p => p.id === id)) openProject(id);
     else document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   });
+  window.__ask = answer; // for testing
 }
 
 /* ---------- Dialog plumbing, nav state ---------- */
@@ -338,7 +584,11 @@ function chrome() {
     const a = e.target.closest("a[href^='#']"); if (!a) return;
     const id = a.getAttribute("href").slice(1); if (P.projects.some(p => p.id === id)) { e.preventDefault(); openProject(id); }
   });
-  const nav = $("#nav");
+  const nav = $("#nav"), mb = $("#menuBtn"), mn = $("#mainNav");
+  const setMenu = on => { mn.classList.toggle("open", on); mb.setAttribute("aria-expanded", on); mb.textContent = on ? "Close" : "Menu"; };
+  mb.addEventListener("click", () => setMenu(!mn.classList.contains("open")));
+  mn.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && mn.classList.contains("open")) { setMenu(false); mb.focus(); } });
   addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
   if ("IntersectionObserver" in window) {
     const links = $$(".nav nav a");

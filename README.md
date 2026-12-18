@@ -20,6 +20,12 @@ assets/      photo and project screenshots (WebP)
    - Optional: `live` (demo URL), `images` (put a screenshot in `assets/`), `metrics` (bars, values 0–100; `base` adds a baseline marker), `metricsNote`, `next` (what you'd change next)
 4. Save and push. The page, the filters and the assistant all update.
 
+## Teach the assistant new answers
+In `data.js`, add to `faq`: `match` is a list of words visitors might type, `answer` is the reply. Example: notice period, salary, a new certification. The assistant only answers from this file, so keep it true.
+
+## Hide a repository
+Add its exact name to `hideRepos` in `data.js` (the birthday page is hidden this way).
+
 **No-code way:** on GitHub, open any repository, click the gear next to *About*, and add the topic `portfolio`. It appears pinned first in *More on GitHub* on the live site. New repositories show up there on their own.
 
 Tip: fill in the *About* description on your GitHub repos. Two of them still describe older versions (Customer_support_Chatbot says TensorFlow; Chat_App says MySQL) — the site reads those descriptions live.

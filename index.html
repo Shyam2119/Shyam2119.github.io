@@ -6,15 +6,24 @@
 <title>Shyam Pattipu, AI and full-stack developer</title>
 <meta name="claude:search" content="A personal portfolio website for an AI and full-stack developer. Visitors browse featured projects with measured results, a live list of GitHub repositories, experience, skills and certifications, and can ask a built-in assistant questions about the work. Clean white editorial layout with large light type, coloured project panels and metric bars, similar to a modern startup landing page.">
 <meta name="description" content="Shyam Pattipu builds retrieval systems, AI agents and full-stack web apps with Python, LangChain and React. Projects, results, experience and contact.">
+<link rel="canonical" href="https://shyam2119.github.io/">
+<meta property="og:type" content="profile">
+<meta property="og:url" content="https://shyam2119.github.io/">
+<meta property="og:site_name" content="Shyam Pattipu">
 <meta property="og:title" content="Shyam Pattipu, AI and full-stack developer">
 <meta property="og:description" content="RAG systems, AI agents and full-stack apps, with measured results.">
-<meta property="og:image" content="assets/shyam.webp">
+<meta property="og:image" content="https://shyam2119.github.io/assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shyam Pattipu: I build AI that cites its sources, and the apps around it.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://shyam2119.github.io/assets/og.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Shyam Pattipu","url":"https://shyam2119.github.io/","image":"https://shyam2119.github.io/assets/shyam.webp","jobTitle":"AI and full-stack developer","email":"mailto:shyampattipu@gmail.com","address":{"@type":"PostalAddress","addressLocality":"Vijayawada","addressRegion":"Andhra Pradesh","addressCountry":"IN"},"alumniOf":"NRI Institute of Technology","knowsLanguage":["te","en"],"sameAs":["https://github.com/Shyam2119","https://www.linkedin.com/in/shyam-pattipu"]}</script>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23d9f24a'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='700' text-anchor='middle' fill='%2317160f'%3ESP%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Noto+Sans+Telugu:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* Plan: white page, one earth-brown band, lime as the single sharp accent.
    Big light Geist statements, mono only for measured numbers. */
@@ -54,15 +63,19 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
 .nav nav a{padding:10px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:15px}
 .nav nav a:hover,.nav nav a[aria-current]{color:var(--ink)}
 .kbd{font:500 12px "Geist Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:var(--muted)}
-@media(max-width:860px){.nav nav{display:none}.nav .hide-s{display:none}}
+.menu{display:none}
+@media(max-width:860px){.nav .hide-s{display:none}.menu{display:inline-flex}
+.nav nav{display:none;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;padding:8px var(--gut) 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav nav.open{display:flex}.nav nav a{padding:14px 4px;font-size:18px;color:var(--ink);border-bottom:1px solid var(--line)}}
 </style>
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="#top" aria-label="Shyam Pattipu, back to top"><b>SP</b><span id="navName">Shyam Pattipu</span></a>
-    <nav aria-label="Sections">
+    <nav aria-label="Sections" id="mainNav">
       <a href="#work">Work</a><a href="#github">GitHub</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#contact">Contact</a>
     </nav>
     <button class="btn" id="askOpen" aria-haspopup="dialog">Ask about me <span class="kbd hide-s">Ctrl K</span></button>
+    <button class="btn menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainNav">Menu</button>
     <a class="btn solid hide-s" id="navMail" href="#contact">Email me</a>
   </div>
 </header>
@@ -78,6 +91,10 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
 .open{display:inline-flex;align-items:center;gap:10px;margin-top:22px;font-size:15px;color:var(--muted)}
 .open i{width:9px;height:9px;border-radius:50%;background:#3fb950;box-shadow:0 0 0 4px color-mix(in srgb,#3fb950 25%,transparent)}
+.askbar{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin-bottom:28px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--muted);font:16px Geist,sans-serif;cursor:text;text-align:left;transition:border-color .15s}
+.askbar:hover{border-color:var(--ink)}.askph{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.spark{flex:none;width:22px;height:22px;border-radius:7px;background:var(--lime);position:relative}
+.spark::after{content:"";position:absolute;inset:6px;border:2px solid #17160f;border-radius:50%;border-right-color:transparent}
 .focus{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .focus button{all:unset;box-sizing:border-box;display:block;width:100%;padding:18px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .focus strong{display:flex;justify-content:space-between;font-weight:400;font-size:22px}
@@ -89,7 +106,7 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
 <section class="hero" id="top" aria-labelledby="heroTitle">
   <div class="wrap">
     <div>
-      <p class="who"><span id="heroName">Shyam Pattipu</span><span class="te" lang="te" id="heroTe">శ్యామ్ పట్టిపు</span></p>
+      <p class="who"><span id="heroName">Shyam Pattipu</span><span class="te" lang="te" id="heroTe" hidden></span></p>
       <h1 id="heroTitle">I build AI that cites its sources, and the apps around it.</h1>
       <p class="lede" id="heroIntro"></p>
       <div class="cta">
@@ -100,9 +117,14 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
       </div>
       <p class="open"><i aria-hidden="true"></i><span id="heroOpen"></span></p>
     </div>
-    <nav aria-label="What I work on">
+    <div>
+      <button class="askbar" type="button" data-ask="" aria-haspopup="dialog">
+        <span class="spark" aria-hidden="true"></span><span class="askph" id="askPh">Ask anything about my work</span><span class="kbd hide-s">Ctrl K</span>
+      </button>
+      <nav aria-label="What I work on">
       <ul class="focus" id="focus"></ul>
-    </nav>
+      </nav>
+    </div>
   </div>
 </section>
 
@@ -118,7 +140,7 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
 .portrait::before{content:"";position:absolute;inset:auto 6% 0;height:72%;border-radius:50% 50% 0 0;background:var(--lime)}
 .portrait img{position:relative;width:100%;height:auto}
 .latest{padding-bottom:56px}
-.latest h3{font-size:15px;font-weight:500;color:#d9d3c4;margin-bottom:6px;display:flex;justify-content:space-between}
+.latest .lh{font-size:15px;font-weight:500;letter-spacing:0;color:#d9d3c4;margin-bottom:6px;display:flex;justify-content:space-between}
 .latest ol{list-style:none;margin:0 0 18px;padding:0}
 .latest li a{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff22;text-decoration:none}
 .latest li a:hover b{text-decoration:underline}
@@ -137,7 +159,7 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
     </div>
     <div class="portrait"><img id="photo" src="assets/shyam.webp" alt="Portrait of Shyam Pattipu" width="720" height="887"></div>
     <div class="latest">
-      <h3><span>Latest on GitHub</span><span id="latestSrc">snapshot</span></h3>
+      <h2 class="lh"><span>Latest on GitHub</span><span id="latestSrc">snapshot</span></h2>
       <ol id="latest"></ol>
       <a class="btn" href="#github">All repositories</a>
     </div>
@@ -275,6 +297,7 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
 .contact .btn:hover{border-color:var(--bg)}
 .contact .btn.lime{background:var(--lime);color:var(--onlime);border-color:var(--lime)}
 .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.where{margin-top:26px;max-width:62ch;opacity:.8}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:80px;padding-top:24px;border-top:1px solid color-mix(in srgb,var(--bg) 18%,transparent);font-size:14px;opacity:.75}
 </style>
 <section class="sec contact" id="contact" aria-labelledby="ctTitle">
@@ -285,6 +308,7 @@ a{color:inherit}p{margin:0}img{display:block;max-width:100%}
       <button class="btn lime" id="copyMail" type="button">Copy email</button>
       <span id="copyMsg" role="status" aria-live="polite"></span>
     </div>
+    <p class="where" id="where"></p>
     <div class="links">
       <a class="btn" id="ctLi" href="https://www.linkedin.com/in/shyam-pattipu" target="_blank" rel="noopener">LinkedIn</a>
       <a class="btn" id="ctGh" href="https://github.com/Shyam2119" target="_blank" rel="noopener">GitHub</a>
@@ -312,11 +336,11 @@ dialog::backdrop{background:rgba(20,18,12,.55);backdrop-filter:blur(3px)}
 /* Ask */
 #ask{width:min(720px,calc(100% - 24px));margin-top:8vh}
 .askin{display:flex;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
-.askin input{flex:1;min-height:48px;border:0;background:transparent;color:var(--ink);font:300 22px Geist,sans-serif;outline:none}
+.askin{align-items:center}.askin input{flex:1;min-width:0;min-height:48px;border:0;background:transparent;color:var(--ink);font:300 22px Geist,sans-serif;outline:none}
 .askbody{padding:18px 20px 22px;display:grid;gap:18px;max-height:62vh;overflow:auto}
 .sugg{display:flex;flex-wrap:wrap;gap:8px}
 .ans{font-size:17px;line-height:1.6}
-.ans p+p{margin-top:10px}
+.ans p+p,.ans ul+p,.ans p+ul{margin-top:10px}.ans ul{margin:0;padding-left:20px;display:grid;gap:6px}.ans a{text-underline-offset:3px}
 .src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
 .src a{padding:6px 10px;border-radius:8px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:14px}
 .src a:hover{background:var(--lime);color:var(--onlime)}
@@ -330,11 +354,12 @@ dialog::backdrop{background:rgba(20,18,12,.55);backdrop-filter:blur(3px)}
 <dialog id="ask" aria-label="Ask about Shyam">
   <form class="askin" id="askForm" role="search">
     <label for="askQ" style="position:absolute;left:-999px">Ask a question about Shyam</label>
-    <input id="askQ" placeholder="Ask anything about my work" autocomplete="off" enterkeyhint="search">
+    <input id="askQ" placeholder="Ask anything about my work" autocomplete="off" enterkeyhint="send">
+    <button class="btn solid" type="submit">Ask</button>
     <button class="x" type="button" data-close aria-label="Close">×</button>
   </form>
   <div class="askbody" id="askBody" aria-live="polite"></div>
-  <p class="asknote">Answers are drawn only from this site’s content and link to where they came from.</p>
+  <p class="asknote">Answers come only from this site and link to their source. If something isn’t here, it says so.</p>
 </dialog>
 
 <script src="data.js"></script>

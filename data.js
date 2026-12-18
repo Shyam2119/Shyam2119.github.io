@@ -14,10 +14,15 @@
 
 window.PORTFOLIO = {
   name: "Shyam Pattipu",
-  nameTelugu: "శ్యామ్ పట్టిపు",
+  nameTelugu: "", // optional: your name in Telugu script, shown next to your name
   role: "AI & full-stack developer",
   location: "Vijayawada, Andhra Pradesh, India",
-  availability: "Open to roles anywhere in India: Hyderabad, Bengaluru, Chennai, Pune, Mumbai, Delhi NCR, Noida, Vizag and more",
+  availability: "Open to roles anywhere in India",
+  workPrefs: {
+    cities: ["Hyderabad", "Bengaluru", "Chennai", "Pune", "Mumbai", "Delhi NCR", "Noida", "Visakhapatnam"],
+    modes: "on-site or hybrid"
+  },
+  spokenLanguages: ["Telugu (native, including script)", "English (professional)"],
   photo: "assets/shyam.webp",
   email: "shyampattipu@gmail.com",
   github: "Shyam2119",
@@ -44,6 +49,7 @@ window.PORTFOLIO = {
   projects: [
     {
       id: "doc-intel",
+      aliases: ["doc intel", "document intelligence", "welfare", "scheme", "eligibility", "telugu documents", "ocr project"],
       title: "Document Intelligence Assistant",
       kicker: "RAG · OCR · Agents",
       tone: "ink",
@@ -75,6 +81,7 @@ window.PORTFOLIO = {
     },
     {
       id: "support-bot",
+      aliases: ["chatbot", "chat bot", "support bot", "customer support", "intent classifier"],
       title: "Customer Support Chatbot",
       kicker: "NLP · Classification",
       tone: "lime",
@@ -102,6 +109,7 @@ window.PORTFOLIO = {
     },
     {
       id: "nexus-chat",
+      aliases: ["nexus", "chat app", "chat application", "messaging app", "real-time chat", "realtime chat"],
       title: "Nexus Chat",
       kicker: "Real-time web",
       tone: "earth",
@@ -124,6 +132,7 @@ window.PORTFOLIO = {
     },
     {
       id: "graphrag",
+      aliases: ["graphrag", "graph rag", "reddit", "knowledge graph"],
       title: "GraphRAG over Reddit",
       kicker: "Knowledge graphs",
       tone: "sky",
@@ -146,6 +155,7 @@ window.PORTFOLIO = {
     },
     {
       id: "resume-screener",
+      aliases: ["resume screener", "screener", "resume analyser", "resume analyzer"],
       title: "Resume Screener",
       kicker: "AI product",
       tone: "paper",
@@ -167,6 +177,7 @@ window.PORTFOLIO = {
     },
     {
       id: "talentflow",
+      aliases: ["talentflow", "talent flow", "job board", "job portal"],
       title: "TalentFlow job board",
       kicker: "Full-stack",
       tone: "ink",
@@ -249,6 +260,26 @@ window.PORTFOLIO = {
     { name: "Python (Basic)", by: "HackerRank", year: "2024" }
   ],
 
+  /* Answers for the "Ask about me" assistant. Add your own:
+     `match` = words or phrases a visitor might type, `answer` = plain text. */
+  faq: [
+    { match: ["fresher", "years of experience", "how much experience", "how experienced", "experience level", "entry level", "junior"],
+      answer: "He graduated with a B.Tech in 2026. His experience: eight months as a Data Annotation Specialist at Atlas Capture (Jan to Aug 2026), plus three internships in AI and generative AI between 2024 and 2025." },
+    { match: ["notice period", "join", "joining", "start date", "when can he start", "available from", "immediate"],
+      answer: "His joining date and notice period aren't listed here. Email him and he'll confirm." },
+    { match: ["salary", "ctc", "package", "stipend", "compensation", "pay"],
+      answer: "Salary expectations aren't listed on the site. Email him to discuss." },
+    { match: ["phone", "mobile", "call him", "whatsapp", "contact number"],
+      answer: "His phone number is on his resume. Email is the quickest way to reach him." },
+    { match: ["open source", "contribution", "contributions"],
+      answer: "His public work is all on GitHub, including the projects on this page. External open-source contributions aren't listed here." },
+    { match: ["team", "worked alone", "solo", "team player", "collaborat"],
+      answer: "The featured projects are his own builds. During internships and his annotation role he worked to shared guidelines, reviews and turnaround targets with a team." }
+  ],
+
+  /* Repositories to leave out of "More on GitHub" (exact names). */
+  hideRepos: ["BirthDay"],
+
   /* Shown in "More on GitHub" when the live GitHub list can't load
      (offline, rate-limited, or a preview that blocks outside requests).
      On the hosted site the list comes from GitHub itself and stays current. */
@@ -257,7 +288,6 @@ window.PORTFOLIO = {
     { name: "Chat_App", description: "Nexus Chat: real-time messaging with Flask-SocketIO, React and JWT auth.", language: "JavaScript", homepage: "", pushed: "2026-11-19" },
     { name: "Customer_support_Chatbot", description: "NLP support chatbot over 18 intents with an analytics dashboard.", language: "Python", homepage: "", pushed: "2026-11-19" },
     { name: "graphdb", description: "", language: "Python", homepage: "", pushed: "2026-08-21" },
-    { name: "BirthDay", description: "", language: "JavaScript", homepage: "https://birth-day-six-rho.vercel.app", pushed: "2026-07-29" },
     { name: "Job-Board", description: "TalentFlow: Next.js, Prisma and PostgreSQL job board with a recruiter dashboard.", language: "TypeScript", homepage: "https://job-board-jet-delta.vercel.app", pushed: "2026-07-25" },
     { name: "Resume_Screener", description: "AI resume screener: matched and missing skills plus a fit verdict.", language: "TypeScript", homepage: "https://resume-screener-drab.vercel.app", pushed: "2026-07-15" },
     { name: "GraphRag_AI", description: "Hybrid GraphRAG over time-series Reddit discussions.", language: "Python", homepage: "", pushed: "2026-07-13" },
